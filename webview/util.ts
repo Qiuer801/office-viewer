@@ -1,3 +1,5 @@
+import { PreviewTheme } from '../src/shared/types';
+
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => {
     switch (char) {
@@ -45,6 +47,18 @@ export function formatBytes(bytes: number): string {
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+export function detectHostTheme(): PreviewTheme {
+  const body = document.body;
+  return body.classList.contains('vscode-dark') ||
+    body.classList.contains('vscode-high-contrast')
+    ? 'dark'
+    : 'light';
+}
+
+export function applyPreviewTheme(theme: PreviewTheme): void {
+  document.body.dataset.previewTheme = theme;
 }
 
 export function applyVersionAccent(root: HTMLElement, accent: string | undefined): void {

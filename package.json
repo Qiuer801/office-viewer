@@ -2,7 +2,7 @@
   "name": "office-viewer",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "publisher": "local-tools",
   "license": "MIT",
   "icon": "media/icon.png",

@@ -10,13 +10,16 @@ import {
   HostToWebviewMessage,
   Labels,
   OfficeInfo,
+  PreviewTheme,
   ScrollSyncMessage,
   WebviewToHostMessage,
   WordDiffPayload,
 } from '../src/shared/types';
 import {
   applyVersionAccent,
+  applyPreviewTheme,
   clamp,
+  detectHostTheme,
   escapeHtml,
   formatBytes,
   formatTemplate,
@@ -48,11 +51,13 @@ export class WordView {
   private readonly outlineDrawer: HTMLElement;
   private readonly outlineList: HTMLElement;
   private readonly outlineButton: HTMLButtonElement;
+  private readonly themeButton: HTMLButtonElement;
   private readonly zoomLabel: HTMLElement;
   private readonly zoomInButton: HTMLButtonElement;
   private readonly zoomOutButton: HTMLButtonElement;
   private readonly diffBadge: HTMLElement;
 
+  private theme: PreviewTheme;
   private zoom = 1;
   private fitMode = true;
   private entries: OutlineEntry[] = [];
@@ -67,6 +72,7 @@ export class WordView {
     private readonly post: (message: WebviewToHostMessage) => void,
   ) {
     this.labels = info.labels;
+    this.theme = info.theme ?? detectHostTheme();
     root.innerHTML = this.renderShell();
     applyVersionAccent(root, info.versionAccent);
 
@@ -83,10 +89,12 @@ export class WordView {
     this.zoomInButton = requireElement(root, 'zoomInBtn');
     this.zoomOutButton = requireElement(root, 'zoomOutBtn');
     this.diffBadge = requireElement(root, 'diffBadge');
+    this.themeButton = requireElement<HTMLButtonElement>(root, 'themeBtn');
 
     this.bindToolbar();
     this.bindContent();
     this.bindOutline();
+    this.setTheme(this.theme);
     this.scroll.addEventListener('scroll', this.onScroll, { passive: true });
     this.showLoading();
 
@@ -305,6 +313,7 @@ export class WordView {
           <div class="toolbar-spacer"></div>
           <div class="toolbar-group">
             <button type="button" id="outlineBtn" class="icon-btn" title="${escapeHtml(labels.outline)}" aria-label="${escapeHtml(labels.outline)}" hidden>${icons.outline}</button>
+            <button type="button" id="themeBtn" class="icon-btn theme-btn" title="${escapeHtml(labels.themeToDark)}" aria-label="${escapeHtml(labels.themeToDark)}">${icons.moon}</button>
             <div class="toolbar-group zoom-group">
               <button type="button" id="zoomOutBtn" class="icon-btn" title="${escapeHtml(labels.zoomOut)}" aria-label="${escapeHtml(labels.zoomOut)}">${icons.zoomOut}</button>
               <span id="zoomLabel" class="zoom-label" aria-live="polite">100%</span>
@@ -356,6 +365,9 @@ export class WordView {
     });
     requireElement<HTMLButtonElement>(root, 'openDefaultBtn').addEventListener('click', () => {
       this.post({ type: 'openWithDefault' });
+    });
+    this.themeButton.addEventListener('click', () => {
+      this.post({ type: 'setTheme', theme: this.theme === 'dark' ? 'light' : 'dark' });
     });
 
     this.outlineButton.addEventListener('click', () => {
@@ -470,6 +482,16 @@ export class WordView {
     this.zoomLabel.textContent = `${Math.round(this.zoom * 100)}%`;
     this.zoomInButton.disabled = this.zoom >= MAX_ZOOM - 0.001;
     this.zoomOutButton.disabled = this.zoom <= MIN_ZOOM + 0.001;
+  }
+
+  setTheme(theme: PreviewTheme): void {
+    this.theme = theme;
+    applyPreviewTheme(theme);
+    const target = theme === 'dark' ? 'light' : 'dark';
+    const label = target === 'dark' ? this.labels.themeToDark : this.labels.themeToLight;
+    this.themeButton.innerHTML = target === 'dark' ? icons.moon : icons.sun;
+    this.themeButton.title = label;
+    this.themeButton.setAttribute('aria-label', label);
   }
 
   private fitToWidth(): void {

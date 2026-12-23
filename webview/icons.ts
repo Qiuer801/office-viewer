@@ -17,6 +17,10 @@ export const icons = {
   fitWidth: svg(
     '<path d="M2.5 6V2.5H6"/><path d="M13.5 6V2.5H10"/><path d="M2.5 10v3.5H6"/><path d="M13.5 10v3.5H10"/>',
   ),
+  sun: svg(
+    '<circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3"/>',
+  ),
+  moon: svg('<path d="M13.4 9.9A5.4 5.4 0 0 1 6.1 2.6a5.4 5.4 0 1 0 7.3 7.3Z"/>'),
   outline: svg(
     '<path d="M2.5 4h11"/><path d="M5.5 8h8"/><path d="M5.5 12h8"/><circle cx="3" cy="8" r=".65" fill="currentColor" stroke="none"/><circle cx="3" cy="12" r=".65" fill="currentColor" stroke="none"/>',
   ),

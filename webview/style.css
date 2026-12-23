@@ -823,6 +823,42 @@ body.vscode-high-contrast .docx-scroll {
   --xl-selected: #e9f3ed;
   --xl-accent: #217346;
   --xl-link: #166534;
+  --xl-link-hover: #0f4d2b;
+  --xl-address-bg: #fafbfc;
+  --xl-address-fg: #1f5c3a;
+  --xl-tool-border: #eef0f3;
+  --xl-hint: #8a93a0;
+  --xl-formula-fg: #263238;
+  --xl-hover-bg: #eef1f5;
+  --xl-copy-fg: #5b6573;
+  --xl-notice-bg: #fff7e6;
+  --xl-notice-border: #f0d9a8;
+  --xl-notice-fg: #6a4b00;
+  --xl-active-head-bg: #e8f3ec;
+  --xl-error-fg: #b42318;
+  --xl-spinner-track: #d9dee5;
+  --xl-btn-bg: #ffffff;
+  --xl-btn-hover-bg: #f3f5f8;
+  --xl-primary-hover-bg: #1b5e3a;
+  --xl-details-bg: #f4f6f8;
+  --xl-details-fg: #46505c;
+  --xl-error-icon: #c9372c;
+  --xl-footer-bg: #f7f8fa;
+  --xl-tab-border: #e0e5eb;
+  --xl-tab-fg: #4b5563;
+  --xl-tab-hover-bg: #eef1f5;
+  --xl-tab-active-bg: #ffffff;
+  --xl-range-border: #e1e5eb;
+  --xl-range-fg: #6b7280;
+  --xl-head-added-bg: #cfeadd;
+  --xl-head-added-fg: #0b5c30;
+  --xl-head-removed-bg: #f7d5d0;
+  --xl-head-removed-fg: #8d1c11;
+  --xl-head-changed-bg: #ffe7a8;
+  --xl-head-changed-fg: #744700;
+  --xl-cell-added-bg: #e6f4ea;
+  --xl-cell-removed-bg: #fce8e6;
+  --xl-cell-changed-bg: #fff3cd;
 
   display: flex;
   flex: 1 1 auto;
@@ -850,8 +886,8 @@ body.vscode-high-contrast .docx-scroll {
   justify-content: center;
   width: 78px;
   border-right: 1px solid var(--xl-border);
-  background: #fafbfc;
-  color: #1f5c3a;
+  background: var(--xl-address-bg);
+  color: var(--xl-address-fg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   user-select: none;
@@ -862,8 +898,8 @@ body.vscode-high-contrast .docx-scroll {
   flex: none;
   align-items: center;
   padding: 0 9px 0 11px;
-  border-right: 1px solid #eef0f3;
-  color: #8a93a0;
+  border-right: 1px solid var(--xl-tool-border);
+  color: var(--xl-hint);
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 12px;
   font-style: italic;
@@ -882,12 +918,12 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .formula-text.hint {
-  color: #8a93a0;
+  color: var(--xl-hint);
   font-style: italic;
 }
 
 .formula-text.formula {
-  color: #263238;
+  color: var(--xl-formula-fg);
   font-family: Consolas, 'Courier New', monospace;
   font-size: 12px;
 }
@@ -897,7 +933,7 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .xlsx-body .icon-btn:hover {
-  background: #eef1f5;
+  background: var(--xl-hover-bg);
 }
 
 .copy-btn {
@@ -905,7 +941,7 @@ body.vscode-high-contrast .docx-scroll {
   width: 26px;
   height: 26px;
   margin: 0 4px 0 2px;
-  color: #5b6573;
+  color: var(--xl-copy-fg);
 }
 
 .copy-btn:disabled {
@@ -916,9 +952,9 @@ body.vscode-high-contrast .docx-scroll {
 .sheet-notice {
   flex: none;
   padding: 6px 12px;
-  border-bottom: 1px solid #f0d9a8;
-  background: #fff7e6;
-  color: #6a4b00;
+  border-bottom: 1px solid var(--xl-notice-border);
+  background: var(--xl-notice-bg);
+  color: var(--xl-notice-fg);
   font-size: 11.5px;
   line-height: 1.45;
 }
@@ -982,7 +1018,7 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .sheet-table thead th.col-head.active {
-  background: #e8f3ec;
+  background: var(--xl-active-head-bg);
   color: var(--xl-accent);
   font-weight: 600;
 }
@@ -1008,27 +1044,27 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .sheet-table tbody th.row-head.active {
-  background: #e8f3ec;
+  background: var(--xl-active-head-bg);
   color: var(--xl-accent);
   font-weight: 600;
 }
 
 .sheet-table thead th.col-head.diff-added,
 .sheet-table tbody th.row-head.diff-added {
-  background-color: #cfeadd;
-  color: #0b5c30;
+  background-color: var(--xl-head-added-bg);
+  color: var(--xl-head-added-fg);
 }
 
 .sheet-table thead th.col-head.diff-removed,
 .sheet-table tbody th.row-head.diff-removed {
-  background-color: #f7d5d0;
-  color: #8d1c11;
+  background-color: var(--xl-head-removed-bg);
+  color: var(--xl-head-removed-fg);
 }
 
 .sheet-table thead th.col-head.diff-changed,
 .sheet-table tbody th.row-head.diff-changed {
-  background-color: #ffe7a8;
-  color: #744700;
+  background-color: var(--xl-head-changed-bg);
+  color: var(--xl-head-changed-fg);
 }
 
 .sheet-table thead th.col-head.active.diff-added,
@@ -1083,13 +1119,13 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .sheet-table tbody td.cell.err {
-  color: #b42318;
+  color: var(--xl-error-fg);
   font-weight: 600;
   text-align: center;
 }
 
 .sheet-table tbody td.cell.diff-added {
-  background-color: #e6f4ea;
+  background-color: var(--xl-cell-added-bg);
   background-image: linear-gradient(
     to right,
     var(--version-accent, transparent) 0 3px,
@@ -1098,7 +1134,7 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .sheet-table tbody td.cell.diff-removed {
-  background-color: #fce8e6;
+  background-color: var(--xl-cell-removed-bg);
   background-image: linear-gradient(
     to right,
     var(--version-accent, transparent) 0 3px,
@@ -1107,7 +1143,7 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .sheet-table tbody td.cell.diff-changed {
-  background-color: #fff3cd;
+  background-color: var(--xl-cell-changed-bg);
   background-image: linear-gradient(
     to right,
     var(--version-accent, transparent) 0 3px,
@@ -1141,7 +1177,7 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .cell-link:hover {
-  color: #0f4d2b;
+  color: var(--xl-link-hover);
 }
 
 .grid-state {
@@ -1165,18 +1201,18 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .xlsx-body .spinner {
-  border-color: #d9dee5;
+  border-color: var(--xl-spinner-track);
   border-top-color: var(--xl-accent);
 }
 
 .xlsx-body .btn {
   border: 1px solid var(--xl-border);
-  background: #ffffff;
+  background: var(--xl-btn-bg);
   color: var(--xl-fg);
 }
 
 .xlsx-body .btn:hover {
-  background: #f3f5f8;
+  background: var(--xl-btn-hover-bg);
 }
 
 .xlsx-body .btn.primary {
@@ -1186,16 +1222,16 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .xlsx-body .btn.primary:hover {
-  background: #1b5e3a;
+  background: var(--xl-primary-hover-bg);
 }
 
 .xlsx-body .state-details pre {
-  background: #f4f6f8;
-  color: #46505c;
+  background: var(--xl-details-bg);
+  color: var(--xl-details-fg);
 }
 
 .xlsx-body .state-icon.error {
-  color: #c9372c;
+  color: var(--xl-error-icon);
 }
 
 .sheet-footer {
@@ -1205,7 +1241,7 @@ body.vscode-high-contrast .docx-scroll {
   height: 36px;
   min-width: 0;
   border-top: 1px solid var(--xl-border);
-  background: #f7f8fa;
+  background: var(--xl-footer-bg);
 }
 
 .sheet-tabs {
@@ -1227,10 +1263,10 @@ body.vscode-high-contrast .docx-scroll {
   height: 35px;
   padding: 0 16px;
   border: none;
-  border-right: 1px solid #e0e5eb;
+  border-right: 1px solid var(--xl-tab-border);
   border-bottom: 3px solid transparent;
   background: transparent;
-  color: #4b5563;
+  color: var(--xl-tab-fg);
   font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
@@ -1248,12 +1284,12 @@ body.vscode-high-contrast .docx-scroll {
 }
 
 .sheet-tab:hover {
-  background: #eef1f5;
+  background: var(--xl-tab-hover-bg);
 }
 
 .sheet-tab.active {
   border-bottom-color: var(--xl-accent);
-  background: #ffffff;
+  background: var(--xl-tab-active-bg);
   color: var(--xl-accent);
   font-weight: 600;
 }
@@ -1268,11 +1304,146 @@ body.vscode-high-contrast .docx-scroll {
   flex: none;
   align-items: center;
   padding: 0 12px;
-  border-left: 1px solid #e1e5eb;
-  color: #6b7280;
+  border-left: 1px solid var(--xl-range-border);
+  color: var(--xl-range-fg);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- Themes */
+
+body[data-preview-theme='light'] {
+  color-scheme: light;
+  --toolbar-bg: #f3f3f3;
+  --toolbar-border: #d4d4d4;
+  --panel-bg: #ffffff;
+  --panel-fg: #333333;
+  --muted: #6b7280;
+  --accent: #007acc;
+  --hover: rgba(0, 0, 0, 0.06);
+  --vscode-editorGroupHeader-tabsBackground: #f3f3f3;
+  --vscode-editorGroup-border: #d4d4d4;
+  --vscode-editor-background: #ffffff;
+  --vscode-editor-foreground: #333333;
+  --vscode-descriptionForeground: #6b7280;
+  --vscode-focusBorder: #007acc;
+  --vscode-toolbar-hoverBackground: rgba(0, 0, 0, 0.06);
+  --vscode-button-secondaryBackground: #e5e5e5;
+  --vscode-button-secondaryHoverBackground: #d5d5d5;
+  --vscode-button-secondaryForeground: #333333;
+  --vscode-button-background: #007acc;
+  --vscode-button-hoverBackground: #006bb3;
+  --vscode-button-foreground: #ffffff;
+  --vscode-badge-background: #007acc;
+  --vscode-badge-foreground: #ffffff;
+  --vscode-inputValidation-warningBackground: #fff8e1;
+  --vscode-inputValidation-warningForeground: #6b4f00;
+  --vscode-inputValidation-warningBorder: #e5c76b;
+  --vscode-editorWidget-border: #d4d4d4;
+  --vscode-editorWidget-background: #f3f3f3;
+  --vscode-textCodeBlock-background: #f3f3f3;
+  --vscode-errorForeground: #e51400;
+  --vscode-list-hoverBackground: #e8e8e8;
+  --vscode-sideBar-background: #f3f3f3;
+  --vscode-sideBar-foreground: #333333;
+  --vscode-editorWarning-foreground: #bf8803;
+}
+
+body[data-preview-theme='dark'] {
+  color-scheme: dark;
+  --toolbar-bg: #0d1117;
+  --toolbar-border: #2a3038;
+  --panel-bg: #090b0e;
+  --panel-fg: #e6edf3;
+  --muted: #9aa4b2;
+  --accent: #58a6ff;
+  --hover: rgba(255, 255, 255, 0.08);
+  --vscode-editorGroupHeader-tabsBackground: #0d1117;
+  --vscode-editorGroup-border: #2a3038;
+  --vscode-editor-background: #090b0e;
+  --vscode-editor-foreground: #e6edf3;
+  --vscode-descriptionForeground: #9aa4b2;
+  --vscode-focusBorder: #58a6ff;
+  --vscode-toolbar-hoverBackground: rgba(255, 255, 255, 0.08);
+  --vscode-button-secondaryBackground: #1f2630;
+  --vscode-button-secondaryHoverBackground: #2a3340;
+  --vscode-button-secondaryForeground: #e6edf3;
+  --vscode-button-background: #1f6feb;
+  --vscode-button-hoverBackground: #388bfd;
+  --vscode-button-foreground: #ffffff;
+  --vscode-badge-background: #30363d;
+  --vscode-badge-foreground: #ffffff;
+  --vscode-inputValidation-warningBackground: #2b2410;
+  --vscode-inputValidation-warningForeground: #f0d58c;
+  --vscode-inputValidation-warningBorder: rgba(210, 153, 34, 0.55);
+  --vscode-editorWidget-border: #30363d;
+  --vscode-editorWidget-background: #11161b;
+  --vscode-textCodeBlock-background: rgba(255, 255, 255, 0.06);
+  --vscode-errorForeground: #ff7b72;
+  --vscode-list-hoverBackground: rgba(255, 255, 255, 0.08);
+  --vscode-sideBar-background: #0d1117;
+  --vscode-sideBar-foreground: #e6edf3;
+  --vscode-editorWarning-foreground: #d29922;
+}
+
+body[data-preview-theme='light'] .docx-scroll {
+  background: #e8ebef;
+}
+
+body[data-preview-theme='dark'] .docx-scroll {
+  background: #030405;
+}
+
+body[data-preview-theme='dark'] .xlsx-body {
+  --xl-bg: #0b0d10;
+  --xl-fg: #e6edf3;
+  --xl-muted: #9aa4b2;
+  --xl-border: #2a3038;
+  --xl-grid-line: #23282f;
+  --xl-head-bg: #151a20;
+  --xl-head-fg: #b8c2ce;
+  --xl-head-border: #343c46;
+  --xl-rowhead-bg: #12171c;
+  --xl-selected: #173326;
+  --xl-accent: #4fb87a;
+  --xl-link: #7cc4ff;
+  --xl-link-hover: #a5dcff;
+  --xl-address-bg: #11161b;
+  --xl-address-fg: #7dd3a5;
+  --xl-tool-border: #232930;
+  --xl-hint: #8b95a3;
+  --xl-formula-fg: #d6e2ee;
+  --xl-hover-bg: #1b222a;
+  --xl-copy-fg: #a8b3c1;
+  --xl-notice-bg: #2b2410;
+  --xl-notice-border: #584a1e;
+  --xl-notice-fg: #f0d58c;
+  --xl-active-head-bg: #173326;
+  --xl-error-fg: #ff7b72;
+  --xl-spinner-track: #30363d;
+  --xl-btn-bg: #161b22;
+  --xl-btn-hover-bg: #21262d;
+  --xl-primary-hover-bg: #3ca068;
+  --xl-details-bg: #161b22;
+  --xl-details-fg: #c9d1d9;
+  --xl-error-icon: #ff7b72;
+  --xl-footer-bg: #0f1419;
+  --xl-tab-border: #222830;
+  --xl-tab-fg: #9aa4b2;
+  --xl-tab-hover-bg: #1a2027;
+  --xl-tab-active-bg: #11161b;
+  --xl-range-border: #222830;
+  --xl-range-fg: #9aa4b2;
+  --xl-head-added-bg: #1e3a2b;
+  --xl-head-added-fg: #8fe3b4;
+  --xl-head-removed-bg: #3a2224;
+  --xl-head-removed-fg: #ffb4ad;
+  --xl-head-changed-bg: #3d3115;
+  --xl-head-changed-fg: #ffd77a;
+  --xl-cell-added-bg: #173023;
+  --xl-cell-removed-bg: #3a2123;
+  --xl-cell-changed-bg: #3b3118;
 }
 
 /* ---------------------------------------------------------- Scrollbars */

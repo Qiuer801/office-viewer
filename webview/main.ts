@@ -2,6 +2,7 @@ import './style.css';
 import { ExcelView } from './excelView';
 import { WordView } from './wordView';
 import { HostToWebviewMessage, WebviewToHostMessage } from '../src/shared/types';
+import { applyPreviewTheme, detectHostTheme } from './util';
 
 interface HostApi {
   postMessage(message: WebviewToHostMessage): void;
@@ -31,12 +32,17 @@ window.addEventListener('message', (event: MessageEvent) => {
     case 'meta': {
       view?.dispose();
       document.documentElement.lang = message.info.locale === 'zh' ? 'zh-CN' : 'en';
+      applyPreviewTheme(message.info.theme ?? detectHostTheme());
       view =
         message.info.kind === 'word'
           ? new WordView(root, message.info, post)
           : new ExcelView(root, message.info, post);
       break;
     }
+    case 'theme':
+      applyPreviewTheme(message.theme);
+      view?.setTheme(message.theme);
+      break;
     case 'word':
       if (view instanceof WordView) {
         view.setContent(message);

@@ -299,6 +299,9 @@ async function main() {
     await page.evaluate((value) => {
       document.body.className = value;
     }, theme);
+    await page.evaluate((payload) => {
+      window.postMessage(payload, '*');
+    }, { type: 'theme', theme: theme === 'vscode-light' ? 'light' : 'dark' });
     await sleep(120);
   }
 
@@ -857,6 +860,32 @@ async function main() {
         'remote Excel scroll should not be echoed back',
       );
 
+      // A pane zoomed to 120% should still align rows with a pane at 100%.
+      await sender.page.bringToFront();
+      await sender.page.click('#zoomInBtn');
+      await sender.page.click('#zoomInBtn');
+      await sleep(250);
+      await sender.page.evaluate(() => {
+        document.getElementById('gridScroll').scrollTop = 6000;
+      });
+      await sleep(250);
+      const zoomMessage = sender.logs.messages
+        .filter((entry) => entry.type === 'syncScroll')
+        .at(-1);
+      assert.ok(zoomMessage);
+      assert.ok(Math.abs(zoomMessage.zoom - 1.2) < 0.001);
+      await receiver.page.bringToFront();
+      await sleep(80);
+      await sendToWebview(receiver.page, zoomMessage);
+      await sleep(250);
+      const scaledReceiverTop = await receiver.page.evaluate(
+        () => document.getElementById('gridScroll').scrollTop,
+      );
+      assert.ok(
+        Math.abs(scaledReceiverTop - zoomMessage.top / zoomMessage.zoom) < 2,
+        `zoomed Excel scroll position was ${scaledReceiverTop}, expected ${zoomMessage.top / zoomMessage.zoom}`,
+      );
+
       await sender.page.bringToFront();
       await sleep(80);
       await sender.page.locator('.sheet-tab', { hasText: '偏移起点' }).click();
@@ -1098,6 +1127,128 @@ async function main() {
     console.log('✓ First differences revealed in Word and Excel');
   }
 
+  async function testThemeAndZoom() {
+    let opened = await openPage(excelHostFactory(sample('demo.xlsx')));
+    await opened.page.waitForSelector('#sheetTable:not([hidden]) td.cell');
+    assert.equal(
+      await opened.page.evaluate(() => document.body.dataset.previewTheme),
+      'dark',
+    );
+    assert.equal(
+      await opened.page.getAttribute('#themeBtn', 'title'),
+      '切换到白色主题',
+    );
+    const darkColors = await opened.page.evaluate(() => ({
+      toolbar: getComputedStyle(document.querySelector('.toolbar')).backgroundColor,
+      grid: getComputedStyle(document.getElementById('gridScroll')).backgroundColor,
+    }));
+    assert.deepEqual(darkColors, {
+      toolbar: 'rgb(13, 17, 23)',
+      grid: 'rgb(11, 13, 16)',
+    });
+
+    await opened.page.click('#themeBtn');
+    await sleep(80);
+    const themeRequest = opened.logs.messages
+      .filter((message) => message.type === 'setTheme')
+      .at(-1);
+    assert.equal(themeRequest?.theme, 'light');
+    await sendToWebview(opened.page, { type: 'theme', theme: 'light' });
+    assert.equal(
+      await opened.page.getAttribute('#themeBtn', 'title'),
+      '切换到黑色主题',
+    );
+    const lightColors = await opened.page.evaluate(() => ({
+      theme: document.body.dataset.previewTheme,
+      hostClass: document.body.classList.contains('vscode-dark'),
+      toolbar: getComputedStyle(document.querySelector('.toolbar')).backgroundColor,
+      grid: getComputedStyle(document.getElementById('gridScroll')).backgroundColor,
+    }));
+    assert.deepEqual(lightColors, {
+      theme: 'light',
+      hostClass: true,
+      toolbar: 'rgb(243, 243, 243)',
+      grid: 'rgb(255, 255, 255)',
+    });
+    assertClean('excel-theme', opened.logs);
+    await opened.page.close();
+
+    opened = await openPage(wordHostFactory('demo.docx', sample('demo.docx'), 'docx'));
+    await opened.page.waitForSelector('.docx-content h1');
+    assert.equal(
+      await opened.page.getAttribute('#themeBtn', 'title'),
+      '切换到白色主题',
+    );
+    await opened.page.click('#themeBtn');
+    await sleep(80);
+    assert.ok(
+      opened.logs.messages.some(
+        (message) => message.type === 'setTheme' && message.theme === 'light',
+      ),
+    );
+    await sendToWebview(opened.page, { type: 'theme', theme: 'light' });
+    assert.equal(
+      await opened.page.getAttribute('#themeBtn', 'title'),
+      '切换到黑色主题',
+    );
+    assertClean('word-theme', opened.logs);
+    await opened.page.close();
+
+    opened = await openPage(excelHostFactory(sample('tall.xlsx')));
+    await opened.page.waitForSelector('#sheetTable:not([hidden]) td.cell');
+    assert.equal(await opened.page.textContent('#zoomLabel'), '100%');
+    const initialScrollHeight = await opened.page.evaluate(
+      () => document.getElementById('gridScroll').scrollHeight,
+    );
+    await opened.page.click('#zoomInBtn');
+    await opened.page.click('#zoomInBtn');
+    assert.equal(await opened.page.textContent('#zoomLabel'), '120%');
+    const zoomed = await opened.page.evaluate(() => ({
+      style: parseFloat(document.getElementById('sheetTable').style.getPropertyValue('zoom')),
+      scrollHeight: document.getElementById('gridScroll').scrollHeight,
+    }));
+    assert.equal(zoomed.style, 1.2);
+    assert.ok(zoomed.scrollHeight > initialScrollHeight * 1.1);
+
+    // Virtualization and merged rows must keep working at a non-100% scale.
+    await opened.page.evaluate(() => {
+      document.getElementById('gridScroll').scrollTop = 28 * 1.2 * 2494;
+    });
+    await opened.page.waitForSelector('td.cell[data-r="2505"][data-c="2"]');
+    await opened.page.waitForSelector('td.cell[data-r="2500"][data-c="3"]');
+
+    for (let index = 0; index < 7; index += 1) {
+      await opened.page.click('#zoomOutBtn');
+    }
+    assert.equal(await opened.page.textContent('#zoomLabel'), '50%');
+    assert.equal(await opened.page.isDisabled('#zoomOutBtn'), true);
+    assert.equal(await opened.page.isDisabled('#zoomInBtn'), false);
+
+    await opened.page.setViewportSize({ width: 640, height: 800 });
+    await sleep(200);
+    const narrow = await opened.page.evaluate(() => {
+      const toolbar = document.querySelector('.toolbar');
+      const buttons = Array.from(toolbar.querySelectorAll('button')).filter(
+        (button) => getComputedStyle(button).display !== 'none',
+      );
+      return {
+        right: Math.max(...buttons.map((button) => button.getBoundingClientRect().right)),
+        toolbarRight: toolbar.getBoundingClientRect().right,
+        scrollWidth: toolbar.scrollWidth,
+        clientWidth: toolbar.clientWidth,
+        themeVisible: getComputedStyle(document.getElementById('themeBtn')).display !== 'none',
+        zoomVisible: getComputedStyle(document.getElementById('zoomInBtn')).display !== 'none',
+      };
+    });
+    assert.equal(narrow.themeVisible, true);
+    assert.equal(narrow.zoomVisible, true);
+    assert.ok(narrow.right <= narrow.toolbarRight + 1, `Excel toolbar overflow at 640px: ${JSON.stringify(narrow)}`);
+    assert.ok(narrow.scrollWidth <= narrow.clientWidth + 1, 'Excel toolbar should not scroll at 640px');
+    assertClean('excel-zoom', opened.logs);
+    await opened.page.close();
+    console.log('✓ Black/white theme toggle and Excel zoom');
+  }
+
   async function testWideSheet() {
     const { page, logs } = await openPage(excelHostFactory(sample('wide.xlsx')));
     await page.waitForSelector('#sheetTable:not([hidden]) td.cell');
@@ -1240,6 +1391,7 @@ async function main() {
   await testExcelScrollSync();
   await testVersionBadges();
   await testDiffReveal();
+  await testThemeAndZoom();
   await testWideSheet();
   await testTallSheet();
   await testOffsetSheet();

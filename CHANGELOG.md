@@ -1,5 +1,15 @@
 # Change Log
 
+## 0.3.8 — 2026-12-23
+
+- Added black/white preview themes with a toolbar toggle button in Word and
+  Excel. The preference is shared by all Office previews, remembered in
+  globalState, and starts by following the active VS Code color theme. Word
+  pages stay white; the preview chrome, background and Excel grid switch
+  palettes.
+- Added Excel table zoom controls (50%–200%). Row virtualization, first
+  difference reveal and scroll synchronization now account for the zoom.
+
 ## 0.3.7 — 2026-12-23
 
 - Commit version tabs and the VS Code window title now include the commit

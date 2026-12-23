@@ -23,6 +23,7 @@ import { parseVersionUri, VersionUriData } from './versions/versionUri';
 import { versionAccentForOrder } from './versions/versionAccent';
 import { VersionPasswordStore } from './versions/versionPasswordStore';
 import { formatLabel, getLabels, resolveLocale } from './shared/labels';
+import { PreviewThemeController } from './previewTheme';
 import {
   DiffSyncMessage,
   HostToWebviewMessage,
@@ -56,6 +57,7 @@ export class OfficeEditorProvider
     private readonly diffCoordinator: NativeDiffCoordinator,
     private readonly multiVersionCoordinator: MultiVersionCoordinator,
     private readonly versionPasswordStore: VersionPasswordStore,
+    private readonly previewTheme: PreviewThemeController,
   ) {}
 
   openCustomDocument(uri: vscode.Uri): OfficeDocument {
@@ -79,6 +81,7 @@ export class OfficeEditorProvider
       this.diffCoordinator,
       this.multiVersionCoordinator,
       this.versionPasswordStore,
+      this.previewTheme,
     );
   }
 }
@@ -114,6 +117,7 @@ class PreviewSession implements vscode.Disposable {
     diffCoordinator: NativeDiffCoordinator,
     multiVersionCoordinator: MultiVersionCoordinator,
     private readonly versionPasswordStore: VersionPasswordStore,
+    private readonly previewTheme: PreviewThemeController,
   ) {
     this.locale = resolveLocale(vscode.env.language);
     this.labels = getLabels(this.locale);
@@ -130,6 +134,9 @@ class PreviewSession implements vscode.Disposable {
     };
 
     this.disposables.push(
+      this.previewTheme.subscribe((theme) => {
+        void this.post({ type: 'theme', theme });
+      }),
       panel.webview.onDidReceiveMessage(
         (message: unknown) => {
           void this.handleMessage(message);
@@ -140,7 +147,12 @@ class PreviewSession implements vscode.Disposable {
       panel.onDidDispose(() => this.dispose(), undefined, this.disposables),
     );
 
-    panel.webview.html = renderWebviewHtml(panel.webview, context.extensionUri, this.locale);
+    panel.webview.html = renderWebviewHtml(
+      panel.webview,
+      context.extensionUri,
+      this.locale,
+      this.previewTheme.theme,
+    );
 
     this.diffRegistration =
       typeof panel.viewColumn === 'number'
@@ -217,6 +229,9 @@ class PreviewSession implements vscode.Disposable {
             this.logError('Copy to clipboard failed', error);
           }
         }
+        break;
+      case 'setTheme':
+        this.previewTheme.set(message.theme);
         break;
       case 'syncScroll':
       case 'syncSheet':
@@ -590,6 +605,7 @@ class PreviewSession implements vscode.Disposable {
       versionAccent: this.version
         ? versionAccentForOrder(this.version.order)
         : undefined,
+      theme: this.previewTheme.theme,
     };
   }
 
@@ -619,6 +635,7 @@ function renderWebviewHtml(
   webview: vscode.Webview,
   extensionUri: vscode.Uri,
   locale: Locale,
+  theme: 'light' | 'dark',
 ): string {
   const distRoot = vscode.Uri.joinPath(extensionUri, 'dist');
   const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(distRoot, 'webview.js'));
@@ -642,7 +659,7 @@ function renderWebviewHtml(
   <title>Office Preview</title>
   <link rel="stylesheet" href="${styleUri.toString()}">
 </head>
-<body>
+<body data-preview-theme="${theme}">
   <div id="app">
     <div class="boot-screen">
       <span class="spinner" aria-hidden="true"></span>

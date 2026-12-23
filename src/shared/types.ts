@@ -1,6 +1,7 @@
 export type OfficeKind = 'word' | 'excel';
 export type OfficeFormat = 'docx' | 'doc' | 'xlsx' | 'xlsm' | 'xlsb' | 'xls';
 export type Locale = 'zh' | 'en';
+export type PreviewTheme = 'light' | 'dark';
 
 export interface Labels {
   loading: string;
@@ -8,6 +9,8 @@ export interface Labels {
   excelWorkbook: string;
   readOnly: string;
   reload: string;
+  themeToLight: string;
+  themeToDark: string;
   openExternal: string;
   zoomIn: string;
   zoomOut: string;
@@ -98,6 +101,8 @@ export interface OfficeInfo {
   versionDetail?: string;
   /** Accent color used for version-specific badges and diff markers. */
   versionAccent?: string;
+  /** Current global preview theme. */
+  theme?: PreviewTheme;
 }
 
 export type CellKind = 'n' | 's' | 'b' | 'd' | 'e' | 'z';
@@ -214,6 +219,8 @@ export interface ScrollSyncMessage {
   ratioLeft: number;
   /** Excel only: limits synchronization to the sheet currently being viewed. */
   sheetName?: string;
+  /** Excel only: zoom level scale of the sender, used to align scroll position. */
+  zoom?: number;
 }
 
 export interface SheetSyncMessage {
@@ -233,6 +240,7 @@ export type HostToWebviewMessage =
   | NativeDiffPayload
   | ScrollSyncMessage
   | SheetSyncMessage
+  | { type: 'theme'; theme: PreviewTheme }
   | { type: 'error'; message: string; detail?: string };
 
 export type WebviewToHostMessage =
@@ -242,5 +250,6 @@ export type WebviewToHostMessage =
   | { type: 'openExternal'; url: string }
   | { type: 'openWithDefault' }
   | { type: 'copyText'; text: string }
+  | { type: 'setTheme'; theme: PreviewTheme }
   | ScrollSyncMessage
   | SheetSyncMessage;

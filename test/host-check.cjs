@@ -34,6 +34,8 @@ const contentProviders = new Map();
 const fileSystemProviders = new Map();
 const quickPickQueue = [];
 const quickPickCalls = [];
+const colorThemeListeners = new Set();
+const globalStateStore = new Map();
 
 class Uri {
   constructor(scheme, fsPath, raw, query = '') {
@@ -255,6 +257,15 @@ const mockVscode = {
       }
       return next;
     },
+    activeColorTheme: { kind: 2 },
+    onDidChangeActiveColorTheme(listener) {
+      colorThemeListeners.add(listener);
+      return {
+        dispose() {
+          colorThemeListeners.delete(listener);
+        },
+      };
+    },
     activeTextEditor: undefined,
     tabGroups: tabGroupsHarness.api,
   },
@@ -403,6 +414,14 @@ const extension = require(path.join(root, 'dist', 'extension.js'));
 const context = {
   extensionUri: Uri.file(root),
   subscriptions: disposables,
+  globalState: {
+    get(key, defaultValue) {
+      return globalStateStore.has(key) ? globalStateStore.get(key) : defaultValue;
+    },
+    async update(key, value) {
+      globalStateStore.set(key, value);
+    },
+  },
 };
 
 function sleep(ms) {
@@ -492,6 +511,71 @@ async function testActivation() {
   assert.ok(contentProviders.has('office-git-diff'));
   assert.ok(fileSystemProviders.has('office-viewer-version'));
   console.log('✓ Extension activation and registration');
+}
+
+async function testPreviewTheme() {
+  const first = await openSession(Uri.file(sample('demo.docx')));
+  first.panel.emit({ type: 'ready' });
+  await waitFor(
+    () => first.panel.webview.posted.some((message) => message.type === 'meta'),
+    'first theme meta',
+  );
+  const firstMeta = first.panel.webview.posted.find((message) => message.type === 'meta');
+  assert.equal(firstMeta.info.theme, 'dark', 'the preview should start with the host theme');
+
+  for (const listener of colorThemeListeners) {
+    listener({ kind: 1 });
+  }
+  await waitFor(
+    () =>
+      first.panel.webview.posted.some(
+        (message) => message.type === 'theme' && message.theme === 'light',
+      ),
+    'host color theme update',
+  );
+
+  const second = await openSession(Uri.file(sample('demo.xlsx')));
+  second.panel.emit({ type: 'ready' });
+  await waitFor(
+    () => second.panel.webview.posted.some((message) => message.type === 'meta'),
+    'second theme meta',
+  );
+  const secondMeta = second.panel.webview.posted.find((message) => message.type === 'meta');
+  assert.equal(secondMeta.info.theme, 'light', 'a new preview should inherit the host theme');
+
+  second.panel.emit({ type: 'setTheme', theme: 'dark' });
+  await waitFor(
+    () =>
+      [first, second].every((session) =>
+        session.panel.webview.posted.some(
+          (message) => message.type === 'theme' && message.theme === 'dark',
+        ),
+      ),
+    'manual theme broadcast',
+  );
+  assert.equal(globalStateStore.get('officeViewer.previewTheme'), 'dark');
+  const themeMessages = [first, second].map(
+    (session) =>
+      session.panel.webview.posted.filter((message) => message.type === 'theme').length,
+  );
+
+  for (const listener of colorThemeListeners) {
+    listener({ kind: 1 });
+  }
+  await sleep(150);
+  const laterThemeMessages = [first, second].map(
+    (session) =>
+      session.panel.webview.posted.filter((message) => message.type === 'theme').length,
+  );
+  assert.deepEqual(
+    laterThemeMessages,
+    themeMessages,
+    'an explicit theme choice should keep following the host from overriding it',
+  );
+
+  first.panel.dispose();
+  second.panel.dispose();
+  console.log('✓ Global black/white preview theme');
 }
 
 async function testCommands() {
@@ -1584,6 +1668,7 @@ async function testErrors() {
 
 async function main() {
   await testActivation();
+  await testPreviewTheme();
   await testCommands();
   await testDocx();
   await testLegacyDoc();

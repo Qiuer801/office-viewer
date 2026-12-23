@@ -13,6 +13,7 @@ import {
   Labels,
   MergeData,
   OfficeInfo,
+  PreviewTheme,
   ScrollSyncMessage,
   SheetData,
   SheetMeta,
@@ -21,9 +22,11 @@ import {
 } from '../src/shared/types';
 import {
   applyVersionAccent,
+  applyPreviewTheme,
   cellAddress,
   clamp,
   columnName,
+  detectHostTheme,
   escapeHtml,
   formatBytes,
   formatTemplate,
@@ -37,6 +40,9 @@ const HEADER_HEIGHT = 30;
 const ROW_HEADER_WIDTH = 52;
 const OVERSCAN_ROWS = 8;
 const MAX_MERGE_RENDER_ROWS = 400;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2;
+const ZOOM_STEP = 0.1;
 
 interface GridPoint {
   r: number;
@@ -60,7 +66,13 @@ export class ExcelView {
   private readonly sheetCountMeta: HTMLElement;
   private readonly sheetCountSep: HTMLElement;
   private readonly diffBadge: HTMLElement;
+  private readonly themeButton: HTMLButtonElement;
+  private readonly zoomLabel: HTMLElement;
+  private readonly zoomInButton: HTMLButtonElement;
+  private readonly zoomOutButton: HTMLButtonElement;
 
+  private theme: PreviewTheme;
+  private gridZoom = 1;
   private sheets: SheetMeta[] = [];
   private activeIndex = -1;
   private readonly cache = new Map<number, SheetData>();
@@ -94,6 +106,7 @@ export class ExcelView {
     private readonly post: (message: WebviewToHostMessage) => void,
   ) {
     this.labels = info.labels;
+    this.theme = info.theme ?? detectHostTheme();
     root.innerHTML = this.renderShell(info);
     applyVersionAccent(root, info.versionAccent);
 
@@ -112,11 +125,17 @@ export class ExcelView {
     this.sheetCountMeta = requireElement(root, 'sheetCountMeta');
     this.sheetCountSep = requireElement(root, 'sheetCountSep');
     this.diffBadge = requireElement(root, 'diffBadge');
+    this.themeButton = requireElement<HTMLButtonElement>(root, 'themeBtn');
+    this.zoomLabel = requireElement(root, 'zoomLabel');
+    this.zoomInButton = requireElement<HTMLButtonElement>(root, 'zoomInBtn');
+    this.zoomOutButton = requireElement<HTMLButtonElement>(root, 'zoomOutBtn');
 
     this.bindToolbar();
     this.bindFormulaBar();
     this.bindGrid();
     this.bindTabs();
+    this.setTheme(this.theme);
+    this.applyZoom(this.gridZoom, false);
 
     this.showInitialLoading();
 
@@ -340,6 +359,13 @@ export class ExcelView {
           </div>
           <div class="toolbar-spacer"></div>
           <div class="toolbar-group">
+            <button type="button" id="themeBtn" class="icon-btn theme-btn" title="${escapeHtml(labels.themeToDark)}" aria-label="${escapeHtml(labels.themeToDark)}">${icons.moon}</button>
+            <div class="toolbar-group zoom-group">
+              <button type="button" id="zoomOutBtn" class="icon-btn" title="${escapeHtml(labels.zoomOut)}" aria-label="${escapeHtml(labels.zoomOut)}">${icons.zoomOut}</button>
+              <span id="zoomLabel" class="zoom-label" aria-live="polite">100%</span>
+              <button type="button" id="zoomInBtn" class="icon-btn" title="${escapeHtml(labels.zoomIn)}" aria-label="${escapeHtml(labels.zoomIn)}">${icons.zoomIn}</button>
+            </div>
+            <span class="toolbar-divider" aria-hidden="true"></span>
             <button type="button" id="reloadBtn" class="icon-btn" title="${escapeHtml(labels.reload)}" aria-label="${escapeHtml(labels.reload)}">${icons.reload}</button>
             <button type="button" id="openDefaultBtn" class="btn" title="${escapeHtml(labels.openExternal)}" aria-label="${escapeHtml(labels.openExternal)}"${openDefaultHidden}>
               ${icons.external}<span class="btn-label">${escapeHtml(labels.openExternal)}</span>
@@ -373,6 +399,15 @@ export class ExcelView {
   }
 
   private bindToolbar(): void {
+    this.themeButton.addEventListener('click', () => {
+      this.post({ type: 'setTheme', theme: this.theme === 'dark' ? 'light' : 'dark' });
+    });
+    this.zoomInButton.addEventListener('click', () => {
+      this.applyZoom(this.gridZoom + ZOOM_STEP, true);
+    });
+    this.zoomOutButton.addEventListener('click', () => {
+      this.applyZoom(this.gridZoom - ZOOM_STEP, true);
+    });
     requireElement<HTMLButtonElement>(this.gridScroll.ownerDocument, 'reloadBtn').addEventListener(
       'click',
       () => this.reload(),
@@ -383,6 +418,40 @@ export class ExcelView {
     ).addEventListener('click', () => {
       this.post({ type: 'openWithDefault' });
     });
+  }
+
+  setTheme(theme: PreviewTheme): void {
+    this.theme = theme;
+    applyPreviewTheme(theme);
+    const target = theme === 'dark' ? 'light' : 'dark';
+    const label = target === 'dark' ? this.labels.themeToDark : this.labels.themeToLight;
+    this.themeButton.innerHTML = target === 'dark' ? icons.moon : icons.sun;
+    this.themeButton.title = label;
+    this.themeButton.setAttribute('aria-label', label);
+  }
+
+  private applyZoom(zoom: number, preserveScroll: boolean): void {
+    const previous = this.gridZoom;
+    const next = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+    this.gridZoom = next;
+    this.sheetTable.style.setProperty('zoom', next.toFixed(3));
+    this.zoomLabel.textContent = `${Math.round(next * 100)}%`;
+    this.zoomInButton.disabled = next >= MAX_ZOOM - 0.001;
+    this.zoomOutButton.disabled = next <= MIN_ZOOM + 0.001;
+
+    if (!preserveScroll || Math.abs(next - previous) < 0.0001 || !this.currentData) {
+      return;
+    }
+
+    // Preserve the same top-left sheet content while scaling. Keep this local:
+    // another comparison pane may use a different zoom level.
+    const ratio = next / previous;
+    this.remoteSyncUntil = performance.now() + 140;
+    this.gridScroll.scrollTop *= ratio;
+    this.gridScroll.scrollLeft *= ratio;
+    this.windowStart = -1;
+    this.windowEnd = -1;
+    this.updateRows(true);
   }
 
   private bindFormulaBar(): void {
@@ -672,20 +741,23 @@ export class ExcelView {
     while (widths.length < data.colCount) {
       widths.push(90);
     }
-    let left = ROW_HEADER_WIDTH;
+    let left = 0;
     for (let c = 0; c < target.c; c += 1) {
       left += widths[c] ?? 90;
     }
     const columnWidth = widths[target.c] ?? 90;
 
-    const usableWidth = Math.max(1, this.gridScroll.clientWidth - ROW_HEADER_WIDTH);
+    const scale = this.gridZoom;
+    const scaledRowHeaderWidth = ROW_HEADER_WIDTH * scale;
+    const scaledRowHeight = ROW_HEIGHT * scale;
+    const scaledHeaderHeight = HEADER_HEIGHT * scale;
+    const usableWidth = Math.max(1, this.gridScroll.clientWidth - scaledRowHeaderWidth);
     const targetLeft =
-      left -
-      ROW_HEADER_WIDTH -
-      Math.max(0, (usableWidth - columnWidth) / 2);
+      left * scale -
+      Math.max(0, (usableWidth - columnWidth * scale) / 2);
     const targetTop =
-      target.r * ROW_HEIGHT -
-      Math.max(0, (this.gridScroll.clientHeight - HEADER_HEIGHT - ROW_HEIGHT) / 2);
+      target.r * scaledRowHeight -
+      Math.max(0, (this.gridScroll.clientHeight - scaledHeaderHeight - scaledRowHeight) / 2);
     const maxTop = Math.max(0, this.gridScroll.scrollHeight - this.gridScroll.clientHeight);
     const maxLeft = Math.max(0, this.gridScroll.scrollWidth - this.gridScroll.clientWidth);
 
@@ -759,6 +831,7 @@ export class ExcelView {
         ratioTop: maxTop > 0 ? clamp(this.gridScroll.scrollTop / maxTop, 0, 1) : 0,
         ratioLeft: maxLeft > 0 ? clamp(this.gridScroll.scrollLeft / maxLeft, 0, 1) : 0,
         sheetName,
+        zoom: this.gridZoom,
       });
     });
   }
@@ -767,8 +840,13 @@ export class ExcelView {
     this.remoteSyncUntil = performance.now() + 140;
     const maxTop = Math.max(0, this.gridScroll.scrollHeight - this.gridScroll.clientHeight);
     const maxLeft = Math.max(0, this.gridScroll.scrollWidth - this.gridScroll.clientWidth);
-    const top = clamp(Number.isFinite(message.top) ? message.top : 0, 0, maxTop);
-    const left = clamp(Number.isFinite(message.left) ? message.left : 0, 0, maxLeft);
+    const senderZoom =
+      message.zoom !== undefined && Number.isFinite(message.zoom) && message.zoom > 0
+        ? message.zoom
+        : this.gridZoom;
+    const scale = this.gridZoom / senderZoom;
+    const top = clamp((Number.isFinite(message.top) ? message.top : 0) * scale, 0, maxTop);
+    const left = clamp((Number.isFinite(message.left) ? message.left : 0) * scale, 0, maxLeft);
     this.gridScroll.scrollTop = top;
     this.gridScroll.scrollLeft = left;
     this.scheduleUpdateRows();
@@ -792,15 +870,18 @@ export class ExcelView {
       return;
     }
 
+    const scale = this.gridZoom;
+    const rowHeight = ROW_HEIGHT * scale;
+    const headerHeight = HEADER_HEIGHT * scale;
     const scrollTop = this.gridScroll.scrollTop;
-    const viewportHeight = Math.max(this.gridScroll.clientHeight, ROW_HEIGHT);
+    const viewportHeight = this.gridScroll.clientHeight;
     let start = clamp(
-      Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN_ROWS,
+      Math.floor((scrollTop - headerHeight) / rowHeight) - OVERSCAN_ROWS,
       0,
       data.rowCount - 1,
     );
     let end = clamp(
-      Math.floor((scrollTop + viewportHeight) / ROW_HEIGHT) + OVERSCAN_ROWS,
+      Math.floor((scrollTop + viewportHeight - headerHeight) / rowHeight) + OVERSCAN_ROWS,
       0,
       data.rowCount - 1,
     );

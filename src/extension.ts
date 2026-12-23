@@ -4,6 +4,7 @@ import { GitDiffContentProvider, GIT_DIFF_SCHEME } from './git/gitDiffProvider';
 import { NativeDiffCoordinator } from './git/nativeDiffCoordinator';
 import { getFormatForUri, VIEW_TYPE } from './officeFormats';
 import { OfficeEditorProvider } from './officeEditorProvider';
+import { PreviewThemeController } from './previewTheme';
 import { getLabels, resolveLocale } from './shared/labels';
 import { compareVersions } from './versions/compareVersions';
 import { MultiVersionCoordinator } from './versions/multiVersionCoordinator';
@@ -20,6 +21,8 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(multiVersionCoordinator);
   const versionPasswordStore = new VersionPasswordStore();
   context.subscriptions.push(versionPasswordStore);
+  const previewThemeController = new PreviewThemeController(context.globalState);
+  context.subscriptions.push(previewThemeController);
   const versionFileSystemProvider = new VersionFileSystemProvider();
   context.subscriptions.push(
     vscode.workspace.registerFileSystemProvider(VERSION_SCHEME, versionFileSystemProvider, {
@@ -38,6 +41,7 @@ export function activate(context: vscode.ExtensionContext): void {
         nativeDiffCoordinator,
         multiVersionCoordinator,
         versionPasswordStore,
+        previewThemeController,
       ),
       {
         webviewOptions: {
