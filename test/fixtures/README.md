@@ -7,8 +7,8 @@
 - `make_docx.py` — generates `sample/demo.docx` and `sample/banner.png`.
 - `make_samples.mjs` — generates the Excel test workbooks in `sample/`.
 - `make_encrypted.cjs` — generates password-protected copies of
-  `sample/demo.xlsx` and `sample/demo.docx` for the encrypted-file tests.
-  The password is `office-demo`.
+  `sample/demo.xlsx`, `sample/demo.docx`, and the paired style fixtures for
+  the encrypted-file tests. The password is `office-demo`.
 - `make_style_fixtures.py` — generates paired Word and Excel documents whose
   text/values are identical but whose fonts, colours, shading, and styles
   differ. `test/style-check.ts` and the formatting-only webview checks use

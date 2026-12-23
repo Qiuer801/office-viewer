@@ -15,10 +15,14 @@ export interface NativeDiffParticipant {
   readonly viewColumn: number;
   applyNativeDiff(payload: NativeDiffPayload): void;
   applyDiffSync(payload: DiffSyncMessage): void;
+  /** Plain document bytes after password decryption, when available. */
+  getComparisonBytes(): Buffer | undefined;
 }
 
 export interface NativeDiffRegistration extends vscode.Disposable {
   relaySync(payload: DiffSyncMessage): void;
+  /** Re-run comparison after this preview's bytes became available. */
+  refresh(): void;
 }
 
 interface DiffPairSide {
@@ -40,6 +44,7 @@ interface DiffGroup {
   participants: Set<NativeDiffParticipant>;
   result?: DiffResult;
   pending?: Promise<void>;
+  refreshRequested?: boolean;
 }
 
 /**
@@ -57,7 +62,7 @@ export class NativeDiffCoordinator implements vscode.Disposable {
   register(participant: NativeDiffParticipant): NativeDiffRegistration {
     const context = activeDiffContext(participant.viewColumn);
     if (!context) {
-      return { dispose() {}, relaySync() {} };
+      return { dispose() {}, relaySync() {}, refresh() {} };
     }
 
     let group = this.groups.get(context.key);
@@ -88,6 +93,15 @@ export class NativeDiffCoordinator implements vscode.Disposable {
       relaySync: (payload) => {
         this.relay(group, participant, payload);
       },
+      refresh: () => {
+        if (this.disposed) {
+          return;
+        }
+        const current = this.groups.get(context.key);
+        if (current) {
+          void this.refresh(current);
+        }
+      },
     };
   }
 
@@ -107,6 +121,7 @@ export class NativeDiffCoordinator implements vscode.Disposable {
     }
 
     if (group.pending) {
+      group.refreshRequested = true;
       return;
     }
 
@@ -121,6 +136,10 @@ export class NativeDiffCoordinator implements vscode.Disposable {
       })
       .finally(() => {
         group.pending = undefined;
+        if (group.refreshRequested) {
+          group.refreshRequested = false;
+          void this.refresh(group);
+        }
       });
   }
 
@@ -131,8 +150,10 @@ export class NativeDiffCoordinator implements vscode.Disposable {
     const { original, modified } = pair;
 
     const [originalBytes, modifiedBytes] = await Promise.all([
-      readBytes(original.uri),
-      readBytes(modified.uri),
+      participantFor(group, original.uri)?.getComparisonBytes() ??
+        readBytes(original.uri),
+      participantFor(group, modified.uri)?.getComparisonBytes() ??
+        readBytes(modified.uri),
     ]);
 
     if (
@@ -148,9 +169,8 @@ export class NativeDiffCoordinator implements vscode.Disposable {
       return;
     }
 
-    // Password prompts already belong to the individual preview sessions.
-    // Encrypted workbooks/documents keep their normal rendered previews
-    // without inline change markers.
+    // Encrypted files become comparable once the individual preview sessions
+    // have decrypted them; those sessions call refresh() after loading.
     if (isEncryptedOfficeFile(originalBytes) || isEncryptedOfficeFile(modifiedBytes)) {
       return;
     }
@@ -344,6 +364,19 @@ function displayName(uri: vscode.Uri): string {
 function labelMatches(labelPart: string, name: string): boolean {
   const clean = labelPart.trim();
   return clean === name || clean.startsWith(`${name} `);
+}
+
+function participantFor(
+  group: DiffGroup,
+  uri: vscode.Uri,
+): NativeDiffParticipant | undefined {
+  const target = uri.toString();
+  for (const participant of group.participants) {
+    if (participant.uri.toString() === target) {
+      return participant;
+    }
+  }
+  return undefined;
 }
 
 function schemeRank(uri: vscode.Uri): number {

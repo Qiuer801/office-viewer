@@ -162,8 +162,9 @@ class PreviewSession implements vscode.Disposable {
             viewColumn: panel.viewColumn,
             applyNativeDiff: (payload) => this.applyNativeDiff(payload),
             applyDiffSync: (payload) => this.applyDiffSync(payload),
+            getComparisonBytes: () => this.comparisonBytes,
           })
-        : { dispose() {}, relaySync() {} };
+        : { dispose() {}, relaySync() {}, refresh() {} };
 
     this.multiVersionRegistration = this.version?.set
       ? multiVersionCoordinator.register({
@@ -281,8 +282,10 @@ class PreviewSession implements vscode.Disposable {
 
     try {
       let content: Buffer = Buffer.from(bytes);
+      let encrypted = false;
 
       if (isEncryptedOfficeFile(content)) {
+        encrypted = true;
         const decrypted = await this.decryptWithPassword(content, generation);
         if (decrypted === undefined) {
           return;
@@ -293,9 +296,10 @@ class PreviewSession implements vscode.Disposable {
       if (!this.isCurrent(generation)) {
         return;
       }
-      if (this.multiVersionRegistration) {
+      if (encrypted || this.multiVersionRegistration) {
         this.comparisonBytes = content;
-        this.multiVersionRegistration.refresh();
+        this.multiVersionRegistration?.refresh();
+        this.diffRegistration.refresh();
       }
 
       if (isWordFormat(this.document.format)) {

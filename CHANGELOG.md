@@ -1,5 +1,15 @@
 # Change Log
 
+## 0.3.10 — 2026-12-23
+
+- Fixed rendered side-by-side comparisons of password-protected Office files
+  in Source Control and Git Graph. Once both preview sessions have decrypted
+  their side, the diff is computed from the decrypted bytes, so content and
+  formatting differences are marked just like for unprotected files. Each
+  preview may prompt for the password separately.
+- Added password-protected style fixtures and extension-host coverage for the
+  encrypted formatting-diff flow.
+
 ## 0.3.9 — 2026-12-23
 
 - Added formatting-aware comparison for Word and Excel. Pure formatting

@@ -39,6 +39,7 @@
   - Word：按段落、标题、表格、列表等顶层文档块标记新增 / 删除 / 修改；文本内容之外的字体名称、字号、加粗 / 斜体 / 下划线 / 删除线、文字颜色、高亮 / 底纹、段落与表格底纹、表格样式的字体 / 颜色 / 底纹定义等格式变化也会标记（主题字体 / 主题颜色按文档主题解析后比较）。预览工具栏显示「原始版本 / 修改后」和差异处数。
   - Excel：按单元格标记修改 / 新增 / 删除；字体名称、字号、加粗 / 斜体 / 下划线 / 删除线、字体颜色和填充色的变化也会标记（包括主题字体与主题颜色），也包括预览可见范围内带直接单元格样式的空白单元格。包含差异的行号和列标也会同步着色；有变化的工作表标签显示圆点；预览工具栏同样显示版本和差异数量。
 - **选择以进行比较 / Select for Compare** 与 **与已选内容进行比较 / Compare with Selected** 使用相同的并排对比与标记。
+- 受密码保护的文件：两侧预览都解密成功后，才会按上述规则显示差异标记；两侧可能分别提示输入密码，任一侧未解密时不会标记。
 - **与 Git HEAD 比较**：命令面板中的 `Office 预览器: 与 Git HEAD 比较` 会比较当前文件与 Git HEAD。普通 Git 跟踪文件会以渲染后的左右并排视图打开；加密文件、Git 中尚不存在的新文件等会回退为纯文本语义差异（按行展示），其中加密文件只询问一次密码。命令同样出现在资源管理器右键菜单中。
 - **同步滚动**：对比时滚动（移动）任意一侧，另一侧会跟着移动。Word 按文档滚动比例同步；Excel 按当前工作表的滚动位置同步，在一侧切换工作表时，另一侧也会切换到同名工作表（如果存在）。
 - Git 原始版本按原始二进制内容读取，避免 Git 的文本转换（如 `diff=astextplain`）破坏 Word / Excel 文件；本机已缓存的 Git LFS 对象也可以读取（不会联网下载）。
@@ -88,10 +89,10 @@
 在扩展发布包所在目录执行：
 
 ```powershell
-code --install-extension .\office-viewer-0.3.9.vsix
+code --install-extension .\office-viewer-0.3.10.vsix
 ```
 
-也可以在 VS Code 中打开「扩展」视图，点击右上角 `...` → **Install from VSIX...**，选择 `office-viewer-0.3.9.vsix`，然后重新加载窗口。
+也可以在 VS Code 中打开「扩展」视图，点击右上角 `...` → **Install from VSIX...**，选择 `office-viewer-0.3.10.vsix`，然后重新加载窗口。
 
 ### 从源码运行
 
@@ -149,7 +150,7 @@ npm run build
   - Excel 比较单元格的值、公式、超链接、类型以及工作表隐藏状态，并比较字体名称、字号、加粗 / 斜体 / 下划线 / 删除线、字体颜色和填充色；纯格式变化也会标为有变化。字体 / 颜色比较仅支持 `.xlsx` / `.xlsm`，`.xls` / `.xlsb` 仍只比较内容。有内容的单元格会比较直接样式和行 / 列继承样式；空白单元格仅比较预览可见范围内带有直接单元格样式的单元格。富文本的局部格式、边框、对齐、数字格式、条件格式、结构化 Excel 表格（Table）的表格样式、仅有行 / 列样式继承的空白单元格，以及隐藏行列 / 行高列宽不在比较范围。隐藏工作表的差异会计入总数但不会显示标签；超过预览限制的工作表不参与比较。行号 / 列标标记由该行 / 列中的差异单元格推导，不做新增 / 删除整行整列的结构对齐。
   - 比较视图打开后会自动定位到第一处差异，但暂不支持逐处跳转或内联（Inline）视图；如果在比较中点击「重新加载」，差异标记不会自动重新计算。
   - 滚动同步采用位置同步（Word 按比例、Excel 按像素），两侧内容长度或插入位置差异较大时，同一屏内容不保证逐块对齐；Excel 两侧表格宽度不同或插入行列后，列对齐也可能有偏差。
-  - 受密码保护的文件或 Git 中尚不存在的新文件，在源代码管理的并排对比中可能无法获得理想的标记与解密体验，建议使用「与 Git HEAD 比较」命令；该命令会回退为纯文本语义差异，只比较内容，不包含格式变化。
+  - 受密码保护的文件在源代码管理 / Git Graph 的并排对比中需要两侧预览都解密成功才会显示差异标记，且两侧可能分别提示输入密码；任一侧取消或解密失败时不会标记。Git 中尚不存在的新文件在源代码管理的并排对比中仍可能无法获得理想的标记，建议使用「与 Git HEAD 比较」命令；该命令对加密文件会回退为纯文本语义差异，只比较内容，不包含格式变化。
   - 并排渲染依赖较新的 VS Code；旧版 VS Code 可能仍将 Office 差异显示为文本差异。Git LFS 文件只在 LFS 对象已缓存于本机时可用。
   - 多版本对比一次最多打开 5 个版本，历史列表最多显示 40 个提交；它只列出 Git 中的提交历史以及当前工作区 / 暂存区，不跟随文件重命名前的旧路径，也不包含非 Git 的本地副本文件。
   - 多版本对比固定以选中的最早版本作为基准；基准版本本身不显示差异标记，差异只标在其它版本上。受密码保护的版本在解密成功后也会生成差异标记。
@@ -172,7 +173,7 @@ npm install
 npm run typecheck   # TypeScript 类型检查
 npm run build       # 打包扩展宿主与 Webview 到 dist/
 npm run watch       # 监听模式
-npm run package     # 生成 office-viewer-0.3.9.vsix
+npm run package     # 生成 office-viewer-0.3.10.vsix
 ```
 
 目录结构：
@@ -207,8 +208,8 @@ sample/                     可直接打开的示例 Word / Excel 文件
 ```powershell
 python test/fixtures/make_docx.py
 node test/fixtures/make_samples.mjs --large
-node test/fixtures/make_encrypted.cjs
 python test/fixtures/make_style_fixtures.py
+node test/fixtures/make_encrypted.cjs
 npx esbuild test/parser-check.ts --bundle --platform=node --format=cjs --outfile=test/parser-check.cjs
 node test/parser-check.cjs
 npx esbuild test/style-check.ts --bundle --platform=node --format=cjs --outfile=test/style-check.cjs

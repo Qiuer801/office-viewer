@@ -1257,6 +1257,68 @@ async function testNativeCustomDiff() {
     excelSheet,
   );
 
+  // Encrypted Excel files become comparable after each preview session has
+  // decrypted its own side. Style-only changes must still be highlighted.
+  group.activeTab = {
+    label:
+      'excel-style-base-encrypted.xlsx ↔ excel-style-changed-encrypted.xlsx',
+    input: undefined,
+    isPreview: true,
+    isActive: true,
+    group,
+  };
+  inputBoxCalls.length = 0;
+  inputBoxQueue.length = 0;
+  inputBoxQueue.push('office-demo', 'office-demo');
+  const encryptedBase = resolve(
+    Uri.file(
+      path.join(__dirname, 'fixtures', 'excel-style-base-encrypted.xlsx'),
+    ),
+  );
+  const encryptedChanged = resolve(
+    Uri.file(
+      path.join(__dirname, 'fixtures', 'excel-style-changed-encrypted.xlsx'),
+    ),
+  );
+  encryptedBase.emit({ type: 'ready' });
+  encryptedChanged.emit({ type: 'ready' });
+  await waitFor(
+    () =>
+      encryptedBase.webview.posted.some((message) => message.type === 'nativeDiff') &&
+      encryptedChanged.webview.posted.some((message) => message.type === 'nativeDiff'),
+    'native encrypted Excel diff payloads',
+    20000,
+  );
+  const encryptedBaseDiff = encryptedBase.webview.posted.find(
+    (message) => message.type === 'nativeDiff',
+  );
+  const encryptedChangedDiff = encryptedChanged.webview.posted.find(
+    (message) => message.type === 'nativeDiff',
+  );
+  assert.equal(inputBoxCalls.length, 2);
+  assert.equal(encryptedBaseDiff.kind, 'excel');
+  assert.equal(encryptedBaseDiff.side, 'original');
+  assert.equal(encryptedBaseDiff.total, 9);
+  assert.equal(encryptedChangedDiff.kind, 'excel');
+  assert.equal(encryptedChangedDiff.side, 'modified');
+  assert.equal(encryptedChangedDiff.total, 9);
+  const encryptedStyleSheet = encryptedChangedDiff.sheets.find(
+    (sheet) => sheet.name === '样式对比',
+  );
+  assert.ok(encryptedStyleSheet);
+  assert.ok(
+    encryptedStyleSheet.cells.some(
+      (cell) => cell.r === 0 && cell.c === 0 && cell.kind === 'changed',
+    ),
+  );
+  assert.ok(
+    encryptedStyleSheet.cells.some(
+      (cell) => cell.r === 1 && cell.c === 2 && cell.kind === 'changed',
+    ),
+  );
+  encryptedBase.dispose();
+  encryptedChanged.dispose();
+
   wordOriginal.dispose();
   wordModified.dispose();
   excelOriginal.dispose();
