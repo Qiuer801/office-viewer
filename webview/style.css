@@ -1,0 +1,1344 @@
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  /* Derived theme tokens live on <body>, so they also work when a webview host
+     applies the --vscode-* variables to <body> or swaps theme classes. */
+  --toolbar-bg: var(--vscode-editorGroupHeader-tabsBackground, #252526);
+  --toolbar-border: var(--vscode-editorGroup-border, rgba(128, 128, 128, 0.35));
+  --panel-bg: var(--vscode-editor-background, #1e1e1e);
+  --panel-fg: var(--vscode-editor-foreground, #cccccc);
+  --muted: var(--vscode-descriptionForeground, #9d9d9d);
+  --accent: var(--vscode-focusBorder, #007fd4);
+  --hover: var(--vscode-toolbar-hoverBackground, rgba(90, 93, 94, 0.31));
+  --font-ui: var(--vscode-font-family, 'Segoe UI', system-ui, sans-serif);
+  --font-editor: var(--vscode-editor-font-family, Consolas, 'Courier New', monospace);
+
+  background: var(--panel-bg);
+  color: var(--panel-fg);
+  font-family: var(--font-ui);
+  font-size: var(--vscode-font-size, 13px);
+  line-height: 1.4;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#app {
+  height: 100%;
+}
+
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel-bg);
+}
+
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.4));
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: office-spin 0.8s linear infinite;
+}
+
+@keyframes office-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- Toolbar */
+
+.toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 10px 0 12px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-border);
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.file-id {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.file-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  color: #ffffff;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.file-badge.word {
+  background: #2b579a;
+}
+
+.file-badge.excel {
+  background: #1d6f42;
+}
+
+.file-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.file-name {
+  max-width: 32vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.file-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.meta-sep {
+  opacity: 0.6;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.diff-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--version-accent, var(--vscode-editorWarning-foreground, #cca700));
+  color: var(--version-accent-foreground, var(--vscode-editor-background, #1e1e1e));
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex: none;
+}
+
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--version-accent, var(--vscode-badge-background, #4d4d4d));
+  color: var(--version-accent-foreground, var(--vscode-badge-foreground, #ffffff));
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex: none;
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.toolbar-divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 5px;
+  background: var(--toolbar-border);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--hover);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+}
+
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.zoom-label {
+  min-width: 42px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 5px;
+  background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.2));
+  color: var(--vscode-button-secondaryForeground, inherit);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.3));
+}
+
+.btn.primary {
+  background: var(--vscode-button-background, #0e639c);
+  color: var(--vscode-button-foreground, #ffffff);
+}
+
+.btn.primary:hover {
+  background: var(--vscode-button-hoverBackground, #1177bb);
+}
+
+.btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+button:focus-visible,
+.docx-scroll:focus-visible,
+.grid-scroll:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, #007fd4);
+  outline-offset: -1px;
+}
+
+.docx-scroll:focus,
+.grid-scroll:focus {
+  outline: none;
+}
+
+/* ----------------------------------------------------------- Shared states */
+
+.state-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 660px;
+  text-align: center;
+}
+
+.state-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.state-icon svg {
+  width: 38px;
+  height: 38px;
+  stroke-width: 1.15;
+}
+
+.state-icon.error {
+  color: var(--vscode-errorForeground, #f14c4c);
+}
+
+.state-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.state-message {
+  max-width: 560px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.state-details {
+  max-width: 100%;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.state-details summary {
+  cursor: pointer;
+  text-align: center;
+  outline: none;
+}
+
+.state-details pre {
+  max-width: 620px;
+  max-height: 160px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: 4px;
+  background: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.12));
+  color: inherit;
+  font-family: var(--font-editor);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.fatal-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+
+.fatal-screen pre {
+  max-width: 640px;
+  max-height: 180px;
+  overflow: auto;
+  color: var(--muted);
+  font-family: var(--font-editor);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+
+/* ------------------------------------------------------------------ Word */
+
+.word-body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.notice-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--vscode-inputValidation-warningBorder, rgba(204, 167, 0, 0.4));
+  background: var(--vscode-inputValidation-warningBackground, #352a05);
+  color: var(--vscode-inputValidation-warningForeground, #f0d58c);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.notice-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.notice-item svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.outline-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  max-width: 84%;
+  background: var(--vscode-sideBar-background, var(--panel-bg));
+  color: var(--vscode-sideBar-foreground, var(--panel-fg));
+  border-right: 1px solid var(--toolbar-border);
+  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.28);
+}
+
+.outline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  padding: 9px 8px 9px 14px;
+  border-bottom: 1px solid var(--toolbar-border);
+}
+
+.outline-title {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.outline-list {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 6px 6px 16px;
+}
+
+.outline-item {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  overflow: hidden;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.outline-item:hover {
+  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.16));
+}
+
+.outline-item.level-1 {
+  font-weight: 600;
+}
+
+.outline-item.level-2 {
+  padding-left: 20px;
+}
+
+.outline-item.level-3 {
+  padding-left: 32px;
+  color: var(--muted);
+}
+
+.docx-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: var(--vscode-editorWidget-background, #252526);
+}
+
+body.vscode-light .docx-scroll {
+  background: #e8ebef;
+}
+
+body.vscode-dark .docx-scroll {
+  background: #181818;
+}
+
+body.vscode-high-contrast .docx-scroll {
+  background: #000000;
+}
+
+.docx-workspace {
+  --zoom: 1;
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+  padding: 28px 32px 56px;
+}
+
+.paper {
+  flex: 0 0 auto;
+  width: calc(794px * var(--zoom));
+  padding: calc(76px * var(--zoom)) calc(74px * var(--zoom)) calc(82px * var(--zoom));
+  border-radius: 2px;
+  background: #ffffff;
+  color: #1f2328;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 32px rgba(0, 0, 0, 0.22);
+  font-family: 'Calibri', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  font-size: calc(15px * var(--zoom));
+  line-height: 1.68;
+}
+
+.docx-content {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.docx-content > :first-child {
+  margin-top: 0;
+}
+
+.docx-content > :last-child {
+  margin-bottom: 0;
+}
+
+.docx-content p {
+  margin: 0 0 0.72em;
+  min-height: 1em;
+}
+
+.docx-content p:empty {
+  min-height: 1.35em;
+  margin: 0;
+}
+
+.docx-content h1,
+.docx-content h2,
+.docx-content h3,
+.docx-content h4,
+.docx-content h5,
+.docx-content h6 {
+  margin: 1.1em 0 0.55em;
+  color: #2f5496;
+  font-family: 'Calibri Light', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.docx-content h1 {
+  font-size: 1.85em;
+}
+
+.docx-content h2 {
+  font-size: 1.45em;
+}
+
+.docx-content h3 {
+  color: #1f3864;
+  font-size: 1.2em;
+}
+
+.docx-content h4 {
+  color: #1f3864;
+  font-size: 1.05em;
+}
+
+.docx-content h5 {
+  font-size: 0.96em;
+}
+
+.docx-content h6 {
+  color: #3b4b61;
+  font-size: 0.9em;
+}
+
+.docx-content h1.docx-title {
+  margin-top: 0.2em;
+  margin-bottom: 0.35em;
+  font-size: 2.25em;
+  font-weight: 300;
+}
+
+.docx-content p.docx-subtitle {
+  margin-top: -0.2em;
+  margin-bottom: 1.1em;
+  color: #55657a;
+  font-size: 1.15em;
+}
+
+.docx-content ul,
+.docx-content ol {
+  margin: 0 0 0.78em;
+  padding-left: 2.1em;
+}
+
+.docx-content li {
+  margin: 0.18em 0;
+}
+
+.docx-content li > p {
+  margin: 0;
+}
+
+.docx-content table {
+  width: 100%;
+  margin: 0.9em 0;
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+.docx-content td,
+.docx-content th {
+  padding: 0.35em 0.55em;
+  border: 1px solid #bcc5d0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.docx-content th {
+  background: #eef2f7;
+  font-weight: 600;
+}
+
+.docx-content td > p,
+.docx-content th > p {
+  margin: 0 0 0.35em;
+}
+
+.docx-content td > p:last-child,
+.docx-content th > p:last-child {
+  margin-bottom: 0;
+}
+
+.docx-content a {
+  color: #0563c1;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  cursor: pointer;
+}
+
+.docx-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.8em auto;
+}
+
+.docx-content td img,
+.docx-content th img {
+  margin: 0.3em auto;
+}
+
+.docx-content blockquote {
+  margin: 0.8em 0;
+  padding: 0.15em 0 0.15em 1em;
+  border-left: 0.25em solid #c7d3e3;
+  color: #3d4b5c;
+  font-style: italic;
+}
+
+.docx-content code,
+.docx-content pre {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 0.92em;
+}
+
+.docx-content code {
+  padding: 0.08em 0.3em;
+  border-radius: 3px;
+  background: #f1f3f6;
+}
+
+.docx-content pre {
+  padding: 0.8em 1em;
+  overflow: auto;
+  border-radius: 4px;
+  background: #f4f6f8;
+  line-height: 1.5;
+}
+
+.docx-content hr {
+  margin: 1.3em 0;
+  border: none;
+  border-top: 1px solid #cdd5df;
+}
+
+.docx-content .diff-added,
+.docx-content .diff-removed,
+.docx-content .diff-changed {
+  border-radius: 3px;
+}
+
+.docx-content .diff-added {
+  background-color: rgba(46, 160, 67, 0.14);
+  box-shadow: inset 3px 0 0 #2da44e, 0 0 0 2px var(--version-accent, transparent);
+}
+
+.docx-content .diff-removed {
+  background-color: rgba(209, 52, 56, 0.12);
+  box-shadow: inset 3px 0 0 #d13438, 0 0 0 2px var(--version-accent, transparent);
+}
+
+.docx-content .diff-changed {
+  background-color: rgba(210, 153, 34, 0.18);
+  box-shadow: inset 3px 0 0 #bf8700, 0 0 0 2px var(--version-accent, transparent);
+}
+
+.docx-content table.diff-added {
+  outline: 2px solid #2da44e;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px var(--version-accent, transparent);
+}
+
+.docx-content table.diff-removed {
+  outline: 2px solid #d13438;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px var(--version-accent, transparent);
+}
+
+.docx-content table.diff-changed {
+  outline: 2px solid #bf8700;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px var(--version-accent, transparent);
+}
+
+.docx-content u {
+  text-decoration: underline;
+}
+
+.docx-content s {
+  text-decoration: line-through;
+}
+
+.docx-content sub,
+.docx-content sup {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+.legacy-doc p {
+  margin-bottom: 0.45em;
+}
+
+.legacy-doc .doc-blank-line {
+  margin: 0;
+  min-height: 0.9em;
+}
+
+.state-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: auto;
+  background: var(--panel-bg);
+}
+
+/* ----------------------------------------------------------------- Excel */
+
+.xlsx-body {
+  --xl-bg: #ffffff;
+  --xl-fg: #1f2328;
+  --xl-muted: #6b7280;
+  --xl-border: #d6dce4;
+  --xl-grid-line: #e5e8ed;
+  --xl-head-bg: #f4f6f9;
+  --xl-head-fg: #475569;
+  --xl-head-border: #c7cfd9;
+  --xl-rowhead-bg: #f8f9fb;
+  --xl-selected: #e9f3ed;
+  --xl-accent: #217346;
+  --xl-link: #166534;
+
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--xl-bg);
+  color: var(--xl-fg);
+  font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+.formula-bar {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  height: 32px;
+  border-bottom: 1px solid var(--xl-border);
+  background: var(--xl-bg);
+  font-size: 12px;
+}
+
+.cell-address {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  border-right: 1px solid var(--xl-border);
+  background: #fafbfc;
+  color: #1f5c3a;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.fx-label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 9px 0 11px;
+  border-right: 1px solid #eef0f3;
+  color: #8a93a0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.formula-text {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  color: var(--xl-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.formula-text.hint {
+  color: #8a93a0;
+  font-style: italic;
+}
+
+.formula-text.formula {
+  color: #263238;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.xlsx-body .icon-btn {
+  color: var(--xl-fg);
+}
+
+.xlsx-body .icon-btn:hover {
+  background: #eef1f5;
+}
+
+.copy-btn {
+  align-self: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 4px 0 2px;
+  color: #5b6573;
+}
+
+.copy-btn:disabled {
+  opacity: 0.35;
+  background: transparent;
+}
+
+.sheet-notice {
+  flex: none;
+  padding: 6px 12px;
+  border-bottom: 1px solid #f0d9a8;
+  background: #fff7e6;
+  color: #6a4b00;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.grid-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--xl-bg);
+}
+
+.grid-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--xl-bg);
+  color: var(--xl-fg);
+}
+
+.sheet-table {
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  background: var(--xl-bg);
+  color: var(--xl-fg);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.sheet-table th,
+.sheet-table td {
+  box-sizing: border-box;
+  padding: 0 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  height: 30px;
+  border-right: 1px solid var(--xl-head-border);
+  border-bottom: 1px solid var(--xl-head-border);
+  background: var(--xl-head-bg);
+  color: var(--xl-head-fg);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 29px;
+  text-align: center;
+  user-select: none;
+}
+
+.sheet-table thead th.corner {
+  left: 0;
+  z-index: 9;
+}
+
+.sheet-table thead th.col-head.active {
+  background: #e8f3ec;
+  color: var(--xl-accent);
+  font-weight: 600;
+}
+
+.sheet-table tbody tr {
+  height: 28px;
+}
+
+.sheet-table tbody th.row-head {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  height: 28px;
+  border-right: 1px solid var(--xl-head-border);
+  border-bottom: 1px solid var(--xl-grid-line);
+  background: var(--xl-rowhead-bg);
+  color: var(--xl-head-fg);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 27px;
+  text-align: center;
+  user-select: none;
+}
+
+.sheet-table tbody th.row-head.active {
+  background: #e8f3ec;
+  color: var(--xl-accent);
+  font-weight: 600;
+}
+
+.sheet-table thead th.col-head.diff-added,
+.sheet-table tbody th.row-head.diff-added {
+  background-color: #cfeadd;
+  color: #0b5c30;
+}
+
+.sheet-table thead th.col-head.diff-removed,
+.sheet-table tbody th.row-head.diff-removed {
+  background-color: #f7d5d0;
+  color: #8d1c11;
+}
+
+.sheet-table thead th.col-head.diff-changed,
+.sheet-table tbody th.row-head.diff-changed {
+  background-color: #ffe7a8;
+  color: #744700;
+}
+
+.sheet-table thead th.col-head.active.diff-added,
+.sheet-table thead th.col-head.active.diff-removed,
+.sheet-table thead th.col-head.active.diff-changed {
+  box-shadow: inset 0 -2px 0 var(--xl-accent);
+}
+
+.sheet-table tbody th.row-head.active.diff-added,
+.sheet-table tbody th.row-head.active.diff-removed,
+.sheet-table tbody th.row-head.active.diff-changed {
+  box-shadow: inset -2px 0 0 var(--xl-accent);
+}
+
+.sheet-table thead th.col-head.diff-added,
+.sheet-table thead th.col-head.diff-removed,
+.sheet-table thead th.col-head.diff-changed {
+  background-image: linear-gradient(
+    to bottom,
+    var(--version-accent, transparent) 0 3px,
+    transparent 3px
+  );
+}
+
+.sheet-table tbody th.row-head.diff-added,
+.sheet-table tbody th.row-head.diff-removed,
+.sheet-table tbody th.row-head.diff-changed {
+  background-image: linear-gradient(
+    to right,
+    var(--version-accent, transparent) 0 3px,
+    transparent 3px
+  );
+}
+
+.sheet-table tbody td.cell {
+  height: 28px;
+  border-right: 1px solid var(--xl-grid-line);
+  border-bottom: 1px solid var(--xl-grid-line);
+  background: var(--xl-bg);
+  line-height: 27px;
+  cursor: cell;
+}
+
+.sheet-table tbody td.cell.num {
+  text-align: right;
+}
+
+.sheet-table tbody td.cell.bool {
+  color: var(--xl-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.sheet-table tbody td.cell.err {
+  color: #b42318;
+  font-weight: 600;
+  text-align: center;
+}
+
+.sheet-table tbody td.cell.diff-added {
+  background-color: #e6f4ea;
+  background-image: linear-gradient(
+    to right,
+    var(--version-accent, transparent) 0 3px,
+    transparent 3px
+  );
+}
+
+.sheet-table tbody td.cell.diff-removed {
+  background-color: #fce8e6;
+  background-image: linear-gradient(
+    to right,
+    var(--version-accent, transparent) 0 3px,
+    transparent 3px
+  );
+}
+
+.sheet-table tbody td.cell.diff-changed {
+  background-color: #fff3cd;
+  background-image: linear-gradient(
+    to right,
+    var(--version-accent, transparent) 0 3px,
+    transparent 3px
+  );
+}
+
+.sheet-table tbody td.cell.selected {
+  background: var(--xl-selected);
+  box-shadow: inset 0 0 0 2px var(--xl-accent);
+}
+
+.sheet-table tbody td.spacer {
+  padding: 0;
+  border: none;
+}
+
+.sheet-table .spacer-row td {
+  padding: 0;
+  border: none;
+  background: var(--xl-bg);
+  font-size: 0;
+  line-height: 0;
+}
+
+.cell-link {
+  color: var(--xl-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.cell-link:hover {
+  color: #0f4d2b;
+}
+
+.grid-state {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: auto;
+  background: var(--xl-bg);
+}
+
+.xlsx-body .state-title {
+  color: var(--xl-fg);
+}
+
+.xlsx-body .state-message {
+  color: var(--xl-muted);
+}
+
+.xlsx-body .spinner {
+  border-color: #d9dee5;
+  border-top-color: var(--xl-accent);
+}
+
+.xlsx-body .btn {
+  border: 1px solid var(--xl-border);
+  background: #ffffff;
+  color: var(--xl-fg);
+}
+
+.xlsx-body .btn:hover {
+  background: #f3f5f8;
+}
+
+.xlsx-body .btn.primary {
+  border-color: var(--xl-accent);
+  background: var(--xl-accent);
+  color: #ffffff;
+}
+
+.xlsx-body .btn.primary:hover {
+  background: #1b5e3a;
+}
+
+.xlsx-body .state-details pre {
+  background: #f4f6f8;
+  color: #46505c;
+}
+
+.xlsx-body .state-icon.error {
+  color: #c9372c;
+}
+
+.sheet-footer {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  height: 36px;
+  min-width: 0;
+  border-top: 1px solid var(--xl-border);
+  background: #f7f8fa;
+}
+
+.sheet-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.sheet-tabs::-webkit-scrollbar {
+  height: 4px;
+}
+
+.sheet-tab {
+  position: relative;
+  flex: none;
+  height: 35px;
+  padding: 0 16px;
+  border: none;
+  border-right: 1px solid #e0e5eb;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #4b5563;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sheet-tab.has-diff::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--version-accent, #bf8700);
+}
+
+.sheet-tab:hover {
+  background: #eef1f5;
+}
+
+.sheet-tab.active {
+  border-bottom-color: var(--xl-accent);
+  background: #ffffff;
+  color: var(--xl-accent);
+  font-weight: 600;
+}
+
+.sheet-tab:focus-visible {
+  outline: 2px solid var(--xl-accent);
+  outline-offset: -2px;
+}
+
+.sheet-range {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 12px;
+  border-left: 1px solid #e1e5eb;
+  color: #6b7280;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------- Scrollbars */
+
+.docx-scroll::-webkit-scrollbar,
+.grid-scroll::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.docx-scroll::-webkit-scrollbar-thumb,
+.grid-scroll::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: rgba(128, 128, 128, 0.45);
+  background-clip: content-box;
+}
+
+.docx-scroll::-webkit-scrollbar-thumb:hover,
+.grid-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.65);
+  background-clip: content-box;
+}
+
+.docx-scroll::-webkit-scrollbar-track,
+.grid-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------------------------------------------------------- Responsive */
+
+@media (max-width: 760px) {
+  .btn-label {
+    display: none;
+  }
+
+  .toolbar .btn {
+    padding: 0 8px;
+  }
+
+  .meta-optional,
+  .meta-optional-sep {
+    display: none;
+  }
+
+  .file-name {
+    max-width: 30vw;
+  }
+}
+
+@media (max-width: 560px) {
+  .toolbar {
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .file-meta {
+    display: none;
+  }
+
+  .file-name {
+    max-width: 38vw;
+  }
+
+  .zoom-group,
+  .word-app .toolbar-divider {
+    display: none;
+  }
+}

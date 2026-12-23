@@ -1,0 +1,10 @@
+{
+  "displayName": "Office 预览器",
+  "description": "在 VS Code 中直接预览 Word（.docx / .doc）与 Excel（.xlsx / .xlsm / .xlsb / .xls）文件，支持密码保护的加密文件，并可在 Git 中并排比较版本差异，或一次打开多个版本进行对照。",
+  "category": "Office 预览器",
+  "customEditor.displayName": "Office 预览",
+  "command.openPreview": "打开预览",
+  "command.openWithDefaultApp": "用默认应用打开",
+  "command.compareWithGitHead": "与 Git HEAD 比较",
+  "command.compareVersions": "多版本对比..."
+}

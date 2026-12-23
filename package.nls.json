@@ -1,0 +1,10 @@
+{
+  "displayName": "Office Viewer",
+  "description": "Preview Word (.docx / .doc) and Excel (.xlsx / .xlsm / .xlsb / .xls) files, including password-protected files, and review Office changes or multiple Git versions side by side, directly inside VS Code.",
+  "category": "Office Viewer",
+  "customEditor.displayName": "Office Preview",
+  "command.openPreview": "Open Preview",
+  "command.openWithDefaultApp": "Open with Default App",
+  "command.compareWithGitHead": "Compare with Git HEAD",
+  "command.compareVersions": "Compare Multiple Versions..."
+}

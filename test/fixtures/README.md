@@ -1,0 +1,11 @@
+# Test fixtures
+
+- `legacy-sample.doc` — a minimal legacy OLE Word 97 document downloaded from
+  the public Elysia Tools DOC sample page (https://elysiatools.com/zh/samples/doc-samples)
+  and used only by the parser checks to verify the `.doc` fallback path. It is
+  not part of the packaged extension.
+- `make_docx.py` — generates `sample/demo.docx` and `sample/banner.png`.
+- `make_samples.mjs` — generates the Excel test workbooks in `sample/`.
+- `make_encrypted.cjs` — generates password-protected copies of
+  `sample/demo.xlsx` and `sample/demo.docx` for the encrypted-file tests.
+  The password is `office-demo`.

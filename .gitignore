@@ -1,0 +1,26 @@
+node_modules/
+dist/
+*.vsix
+.vscode-test/
+out/
+.DS_Store
+test/.generated/
+test/.tmp-host/
+test/.tmp-*/
+test/screenshots/
+test/parser-check.cjs
+test/.vscode-*/
+test/.edge-*/
+test/.vscode-pid
+test/.edge-pid
+test/.tmp-e2e-repo/
+test/.reference-nightdocs/
+test/.tmp-head.docx
+test/.debug-*.log
+test/screenshots-*.png
+
+# sample keeps its own Git history and is intentionally not part of this repo.
+sample/
+
+# Cached VS Code API type definitions downloaded for local checks.
+test/.types-latest/

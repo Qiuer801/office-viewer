@@ -1,0 +1,203 @@
+{
+  "name": "office-viewer",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.3.7",
+  "publisher": "local-tools",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "word",
+    "excel",
+    "docx",
+    "xlsx",
+    "office",
+    "viewer",
+    "preview",
+    "encrypted",
+    "password",
+    "git",
+    "diff",
+    "compare",
+    "versions",
+    "history"
+  ],
+  "galleryBanner": {
+    "color": "#1f3a5f",
+    "theme": "dark"
+  },
+  "activationEvents": [
+    "onStartupFinished",
+    "onCustomEditor:officeViewer.preview",
+    "onCommand:officeViewer.openPreview",
+    "onCommand:officeViewer.openWithDefaultApp",
+    "onCommand:officeViewer.compareWithGitHead",
+    "onCommand:officeViewer.compareVersions"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "main": "./dist/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "officeViewer.preview",
+        "displayName": "%customEditor.displayName%",
+        "selector": [
+          {
+            "filenamePattern": "*.docx"
+          },
+          {
+            "filenamePattern": "*.doc"
+          },
+          {
+            "filenamePattern": "*.xlsx"
+          },
+          {
+            "filenamePattern": "*.xlsm"
+          },
+          {
+            "filenamePattern": "*.xlsb"
+          },
+          {
+            "filenamePattern": "*.xls"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "officeViewer.openPreview",
+        "title": "%command.openPreview%",
+        "category": "%category%",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "officeViewer.openWithDefaultApp",
+        "title": "%command.openWithDefaultApp%",
+        "category": "%category%",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "officeViewer.compareWithGitHead",
+        "title": "%command.compareWithGitHead%",
+        "category": "%category%",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "officeViewer.compareVersions",
+        "title": "%command.compareVersions%",
+        "category": "%category%",
+        "icon": "$(versions)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "officeViewer.openPreview",
+          "when": "resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i",
+          "group": "navigation@1"
+        },
+        {
+          "command": "officeViewer.openWithDefaultApp",
+          "when": "resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i",
+          "group": "navigation@2"
+        },
+        {
+          "command": "officeViewer.compareWithGitHead",
+          "when": "resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i",
+          "group": "navigation@3"
+        },
+        {
+          "command": "officeViewer.compareVersions",
+          "when": "resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i",
+          "group": "navigation@4"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "officeViewer.compareVersions",
+          "when": "activeCustomEditorId == officeViewer.preview",
+          "group": "navigation@0"
+        },
+        {
+          "command": "officeViewer.compareWithGitHead",
+          "when": "activeCustomEditorId == officeViewer.preview && resourceScheme != office-viewer-version",
+          "group": "navigation@1"
+        },
+        {
+          "command": "officeViewer.openWithDefaultApp",
+          "when": "activeCustomEditorId == officeViewer.preview && resourceScheme != office-viewer-version",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "officeViewer.compareVersions",
+          "when": "resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i",
+          "group": "navigation@0"
+        }
+      ],
+      "scm/resourceState/context": [
+        {
+          "command": "officeViewer.compareVersions",
+          "when": "scmProvider == git && resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i",
+          "group": "navigation@4"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "officeViewer.openPreview",
+          "when": "resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i && resourceScheme != office-viewer-version"
+        },
+        {
+          "command": "officeViewer.openWithDefaultApp",
+          "when": "resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i && resourceScheme != office-viewer-version"
+        },
+        {
+          "command": "officeViewer.compareWithGitHead",
+          "when": "resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i && resourceScheme != office-viewer-version"
+        },
+        {
+          "command": "officeViewer.compareVersions",
+          "when": "resourceExtname =~ /^\\.(docx?|xlsx?|xlsm|xlsb)$/i"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs --production",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "vscode:prepublish": "npm run typecheck && npm run build",
+    "package": "vsce package --no-dependencies --allow-missing-repository"
+  },
+  "dependencies": {
+    "diff": "^9.0.0",
+    "mammoth": "^1.13.1",
+    "node-html-parser": "^9.0.22",
+    "officecrypto-tool": "^0.0.19",
+    "word-extractor": "^1.0.4",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "1.85.0",
+    "@types/word-extractor": "^1.0.6",
+    "@vscode/vsce": "^4.1.1",
+    "dompurify": "^3.5.2",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.7.0"
+  }
+}
