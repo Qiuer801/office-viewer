@@ -9,6 +9,7 @@ test/.tmp-host/
 test/.tmp-*/
 test/screenshots/
 test/parser-check.cjs
+test/style-check.cjs
 test/.vscode-*/
 test/.edge-*/
 test/.vscode-pid

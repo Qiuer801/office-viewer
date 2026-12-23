@@ -1,5 +1,23 @@
 # Change Log
 
+## 0.3.9 — 2026-12-23
+
+- Added formatting-aware comparison for Word and Excel. Pure formatting
+  changes now mark the affected blocks or cells and count toward the diff
+  total.
+- Word comparison now includes font name, font size, bold/italic/underline/
+  strike, font colour, highlight/shading, paragraph shading, table/cell
+  shading, and table style font/colour/shading definitions. Word markers are
+  block-level, as before.
+- Excel comparison now includes font name, font size, bold/italic/underline/
+  strike, font colour, and fill colour. Blank cells with direct cell styles
+  inside the visible range are compared too.
+- Formatting comparison is used by rendered Git comparisons, multi-version
+  comparisons, and encrypted versions after decryption. The preview still
+  does not render these additional font/fill styles; only diff markers and
+  counts change.
+- Added style fixtures and parser/UI checks covering formatting-only changes.
+
 ## 0.3.8 — 2026-12-23
 
 - Added black/white preview themes with a toolbar toggle button in Word and

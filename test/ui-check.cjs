@@ -15,6 +15,7 @@ const data = require('./.generated/ui-data.cjs');
 
 const root = path.resolve(__dirname, '..');
 const sample = (name) => path.join(root, 'sample', name);
+const fixture = (name) => path.join(root, 'test', 'fixtures', name);
 const screenshotDir = path.join(__dirname, 'screenshots');
 fs.mkdirSync(screenshotDir, { recursive: true });
 
@@ -812,6 +813,81 @@ async function main() {
     console.log('✓ Excel diff highlights');
   }
 
+  async function testFormattingDiff() {
+    const wordDiff = await data.nativeDiff(
+      fixture('word-style-base.docx'),
+      fixture('word-style-changed.docx'),
+      'docx',
+    );
+    let opened = await openPage(
+      wordHostFactory(
+        'word-style-changed.docx',
+        fixture('word-style-changed.docx'),
+        'docx',
+      ),
+    );
+    await opened.page.waitForSelector('.docx-content p');
+    await sendToWebview(opened.page, wordDiff.modified);
+    await opened.page.waitForSelector('.docx-content .diff-changed');
+    const word = await opened.page.evaluate(() => ({
+      changed: document.querySelectorAll('.docx-content .diff-changed').length,
+      added: document.querySelectorAll('.docx-content .diff-added').length,
+      removed: document.querySelectorAll('.docx-content .diff-removed').length,
+      plain: document
+        .querySelector('.docx-content > p')
+        ?.classList.contains('diff-changed'),
+      badge: document.getElementById('diffBadge').textContent,
+    }));
+    assert.equal(word.changed, 12);
+    assert.equal(word.added, 0);
+    assert.equal(word.removed, 0);
+    assert.equal(word.plain, false);
+    assert.match(word.badge, /修改后 · 差异 12 处/);
+    await opened.page.screenshot({
+      path: path.join(screenshotDir, 'word-format-diff.png'),
+    });
+    assertClean('word-format-diff', opened.logs);
+    await opened.page.close();
+
+    const excelDiff = await data.nativeDiff(
+      fixture('excel-style-base.xlsx'),
+      fixture('excel-style-changed.xlsx'),
+      'xlsx',
+    );
+    opened = await openPage(excelHostFactory(fixture('excel-style-changed.xlsx')));
+    await opened.page.waitForSelector('#sheetTable:not([hidden]) td.cell');
+    await sendToWebview(opened.page, excelDiff.modified);
+    await opened.page.waitForSelector('td.cell.diff-changed');
+    const excel = await opened.page.evaluate(() => ({
+      changedCells: document.querySelectorAll('td.cell.diff-changed').length,
+      blankStyledCell: document
+        .querySelector('td.cell[data-r="1"][data-c="2"]')
+        ?.classList.contains('diff-changed'),
+      changedRow: document
+        .querySelector('th.row-head[data-r="1"]')
+        ?.classList.contains('diff-changed'),
+      changedColumn: document
+        .querySelector('th.col-head[data-c="2"]')
+        ?.classList.contains('diff-changed'),
+      diffTabs: Array.from(document.querySelectorAll('.sheet-tab.has-diff')).map(
+        (tab) => tab.textContent,
+      ),
+      badge: document.getElementById('diffBadge').textContent,
+    }));
+    assert.equal(excel.changedCells, 9);
+    assert.equal(excel.blankStyledCell, true);
+    assert.equal(excel.changedRow, true);
+    assert.equal(excel.changedColumn, true);
+    assert.deepEqual(excel.diffTabs, ['样式对比']);
+    assert.match(excel.badge, /修改后 · 差异 9 处/);
+    await opened.page.screenshot({
+      path: path.join(screenshotDir, 'excel-format-diff.png'),
+    });
+    assertClean('excel-format-diff', opened.logs);
+    await opened.page.close();
+    console.log('✓ Formatting-only diff highlights');
+  }
+
   async function testExcelScrollSync() {
     const sender = await openPage(excelHostFactory(sample('tall.xlsx')));
     const receiver = await openPage(excelHostFactory(sample('tall.xlsx')));
@@ -1384,11 +1460,12 @@ async function main() {
   await testWord();
   await testLegacyDoc();
   await testWordSanitization();
-  await testWordDiffHighlight();
-  await testWordScrollSync();
-  await testExcel();
-  await testExcelDiffHighlight();
-  await testExcelScrollSync();
+    await testWordDiffHighlight();
+    await testWordScrollSync();
+    await testExcel();
+    await testExcelDiffHighlight();
+    await testFormattingDiff();
+    await testExcelScrollSync();
   await testVersionBadges();
   await testDiffReveal();
   await testThemeAndZoom();

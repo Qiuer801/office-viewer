@@ -3,6 +3,16 @@ import { NodeType, HTMLElement, parse } from 'node-html-parser';
 import { createExcelWorkbook, ExcelWorkbook } from '../parsers/excel';
 import { parseDocxForDiff, parseLegacyDoc } from '../parsers/word';
 import {
+  ExcelSheetFormat,
+  readExcelFormatting,
+} from '../styles/excelFormatting';
+import {
+  extractWordMarkerIds,
+  prepareWordDiffFormatting,
+  stripWordMarkers,
+  WordDiffFormatting,
+} from '../styles/wordFormatting';
+import {
   DiffChangeKind,
   ExcelDiffPayload,
   ExcelDiffSheet,
@@ -29,6 +39,7 @@ interface SheetCell {
   r: number;
   c: number;
   cell: SheetData['rows'][number]['cells'][number];
+  style?: string;
 }
 
 interface DiffSheetState {
@@ -49,26 +60,50 @@ export async function computeNativeDiff(
   locale: Locale,
   labels: Labels,
 ): Promise<NativeDiffResult> {
-  if (format === 'docx' || format === 'doc') {
+  if (format === 'docx') {
+    // Only attach formatting signatures when both sides can be annotated;
+    // otherwise one side would look like every block changed.
+    const [originalPrepared, modifiedPrepared] = await Promise.all([
+      prepareWordDiffFormatting(originalBytes).catch(() => undefined),
+      prepareWordDiffFormatting(modifiedBytes).catch(() => undefined),
+    ]);
+    const formatting =
+      originalPrepared && modifiedPrepared ? { originalPrepared, modifiedPrepared } : undefined;
+    const original = await wordBlocks(
+      originalBytes,
+      format,
+      labels,
+      formatting?.originalPrepared,
+    );
+    const modified = await wordBlocks(
+      modifiedBytes,
+      format,
+      labels,
+      formatting?.modifiedPrepared,
+    );
+    return diffWordBlocks(original.blocks, original.parent, modified.blocks, modified.parent);
+  }
+  if (format === 'doc') {
     const original = await wordBlocks(originalBytes, format, labels);
     const modified = await wordBlocks(modifiedBytes, format, labels);
     return diffWordBlocks(original.blocks, original.parent, modified.blocks, modified.parent);
   }
 
-  return diffWorkbooks(originalBytes, modifiedBytes, locale);
+  return diffWorkbooks(originalBytes, modifiedBytes, format, locale);
 }
 
 async function wordBlocks(
   buffer: Buffer,
   format: 'docx' | 'doc',
   labels: Labels,
+  preparedFormatting?: WordDiffFormatting,
 ): Promise<{ blocks: WordBlock[]; parent: 'content' | 'legacy' }> {
   let html: string;
   let parent: 'content' | 'legacy' = 'content';
   let root: HTMLElement;
 
   if (format === 'docx') {
-    html = await parseDocxForDiff(buffer);
+    html = await parseDocxForDiff(preparedFormatting?.buffer ?? buffer);
     root = parse(html);
   } else {
     html = (await parseLegacyDoc(buffer, labels.legacyDocNotice)).html;
@@ -90,9 +125,19 @@ async function wordBlocks(
       continue;
     }
     const element = node as HTMLElement;
+    const rawHtml = element.outerHTML;
+    const formatSignatures = preparedFormatting
+      ? extractWordMarkerIds(rawHtml)
+          .map((id) => preparedFormatting.signatures.get(id))
+          .filter((signature): signature is string => Boolean(signature))
+      : [];
     blocks.push({
       tag: element.tagName.toLowerCase(),
-      signature: wordHtmlToText(element.outerHTML),
+      signature:
+        wordHtmlToText(preparedFormatting ? stripWordMarkers(rawHtml) : rawHtml) +
+        (formatSignatures.length > 0
+          ? `\n\u001fov-format:${formatSignatures.join('\u001e')}`
+          : ''),
     });
   }
 
@@ -202,13 +247,18 @@ function diffWordBlocks(
   return { original, modified };
 }
 
-function diffWorkbooks(
+async function diffWorkbooks(
   originalBytes: Buffer,
   modifiedBytes: Buffer,
+  format: OfficeFormat,
   locale: Locale,
-): NativeDiffResult {
+): Promise<NativeDiffResult> {
   const originalWorkbook = createExcelWorkbook(originalBytes, locale);
   const modifiedWorkbook = createExcelWorkbook(modifiedBytes, locale);
+  const [originalFormatting, modifiedFormatting] = await Promise.all([
+    readExcelFormatting(originalBytes, format).catch(() => undefined),
+    readExcelFormatting(modifiedBytes, format).catch(() => undefined),
+  ]);
 
   const originalMetas = new Map(originalWorkbook.allSheets.map((meta) => [meta.name, meta]));
   const modifiedMetas = new Map(modifiedWorkbook.allSheets.map((meta) => [meta.name, meta]));
@@ -233,7 +283,10 @@ function diffWorkbooks(
     if (!originalMeta || !modifiedMeta) {
       const existingMeta = (originalMeta ?? modifiedMeta) as SheetMeta;
       const workbook = originalMeta ? originalWorkbook : modifiedWorkbook;
-      const cells = collectSheetCells(workbook, existingMeta)?.cells ?? new Map();
+      const formatting = originalMeta ? originalFormatting : modifiedFormatting;
+      const sheetFormat = formatting ? await formatting.sheet(existingMeta.name) : undefined;
+      const cells =
+        collectSheetCells(workbook, existingMeta, sheetFormat)?.cells ?? new Map();
       const cellDiffs = Array.from(cells.values()).map((cell) => ({
         r: cell.r,
         c: cell.c,
@@ -248,8 +301,24 @@ function diffWorkbooks(
       continue;
     }
 
-    const originalCells = collectSheetCells(originalWorkbook, originalMeta);
-    const modifiedCells = collectSheetCells(modifiedWorkbook, modifiedMeta);
+    let [originalSheetFormat, modifiedSheetFormat] = await Promise.all([
+      originalFormatting?.sheet(name),
+      modifiedFormatting?.sheet(name),
+    ]);
+    if (!originalSheetFormat || !modifiedSheetFormat) {
+      originalSheetFormat = undefined;
+      modifiedSheetFormat = undefined;
+    }
+    const originalCells = collectSheetCells(
+      originalWorkbook,
+      originalMeta,
+      originalSheetFormat,
+    );
+    const modifiedCells = collectSheetCells(
+      modifiedWorkbook,
+      modifiedMeta,
+      modifiedSheetFormat,
+    );
 
     if (!originalCells || !modifiedCells) {
       // The sheet is too large for the comparison cap; skip its cell diff.
@@ -269,9 +338,44 @@ function diffWorkbooks(
         originalHighlight.push({ r: oldCell.r, c: oldCell.c, kind: 'removed' });
       } else if (!oldCell && newCell) {
         modifiedHighlight.push({ r: newCell.r, c: newCell.c, kind: 'added' });
-      } else if (oldCell && newCell && !sameCell(oldCell.cell, newCell.cell)) {
+      } else if (oldCell && newCell && !sameCell(oldCell, newCell)) {
         originalHighlight.push({ r: oldCell.r, c: oldCell.c, kind: 'changed' });
         modifiedHighlight.push({ r: newCell.r, c: newCell.c, kind: 'changed' });
+      }
+    }
+
+    // Blank cells can carry table colours too. Compare their effective styles
+    // inside the bounds visible in both previews, without double-counting cells
+    // that were already part of the content diff.
+    if (originalSheetFormat && modifiedSheetFormat) {
+      const bounds = intersectBounds(originalMeta, modifiedMeta);
+      if (bounds) {
+        const styledKeys = new Set<string>();
+        for (const cell of [
+          ...originalSheetFormat.explicitCells(),
+          ...modifiedSheetFormat.explicitCells(),
+        ]) {
+          if (
+            cell.r < bounds.startRow ||
+            cell.r > bounds.endRow ||
+            cell.c < bounds.startCol ||
+            cell.c > bounds.endCol
+          ) {
+            continue;
+          }
+          const key = `${cell.r}:${cell.c}`;
+          if (keys.has(key) || styledKeys.has(key)) {
+            continue;
+          }
+          styledKeys.add(key);
+          if (
+            originalSheetFormat.styleAt(cell.r, cell.c) !==
+            modifiedSheetFormat.styleAt(cell.r, cell.c)
+          ) {
+            originalHighlight.push({ r: cell.r, c: cell.c, kind: 'changed' });
+            modifiedHighlight.push({ r: cell.r, c: cell.c, kind: 'changed' });
+          }
+        }
       }
     }
 
@@ -331,6 +435,7 @@ function diffWorkbooks(
 function collectSheetCells(
   workbook: ExcelWorkbook,
   meta: SheetMeta,
+  formatting?: ExcelSheetFormat,
 ): { cells: Map<string, SheetCell> } | undefined {
   if (meta.empty) {
     return { cells: new Map() };
@@ -352,6 +457,7 @@ function collectSheetCells(
         r: absoluteRow,
         c: absoluteColumn,
         cell,
+        style: formatting?.styleAt(absoluteRow, absoluteColumn),
       });
     }
   }
@@ -359,14 +465,15 @@ function collectSheetCells(
 }
 
 function sameCell(
-  oldCell: SheetCell['cell'],
-  newCell: SheetCell['cell'],
+  oldCell: SheetCell,
+  newCell: SheetCell,
 ): boolean {
   return (
-    oldCell.v === newCell.v &&
-    oldCell.t === newCell.t &&
-    oldCell.f === newCell.f &&
-    oldCell.l === newCell.l
+    oldCell.cell.v === newCell.cell.v &&
+    oldCell.cell.t === newCell.cell.t &&
+    oldCell.cell.f === newCell.cell.f &&
+    oldCell.cell.l === newCell.cell.l &&
+    oldCell.style === newCell.style
   );
 }
 
@@ -375,4 +482,30 @@ function compareCoordinates(
   b: { r: number; c: number },
 ): number {
   return a.r - b.r || a.c - b.c;
+}
+
+function intersectBounds(
+  original: SheetMeta,
+  modified: SheetMeta,
+): { startRow: number; endRow: number; startCol: number; endCol: number } | undefined {
+  if (original.rowCount === 0 || modified.rowCount === 0) {
+    return undefined;
+  }
+  if (original.colCount === 0 || modified.colCount === 0) {
+    return undefined;
+  }
+  const startRow = Math.max(original.startRow, modified.startRow);
+  const endRow = Math.min(
+    original.startRow + original.rowCount - 1,
+    modified.startRow + modified.rowCount - 1,
+  );
+  const startCol = Math.max(original.startCol, modified.startCol);
+  const endCol = Math.min(
+    original.startCol + original.colCount - 1,
+    modified.startCol + modified.colCount - 1,
+  );
+  if (startRow > endRow || startCol > endCol) {
+    return undefined;
+  }
+  return { startRow, endRow, startCol, endCol };
 }

@@ -9,3 +9,7 @@
 - `make_encrypted.cjs` — generates password-protected copies of
   `sample/demo.xlsx` and `sample/demo.docx` for the encrypted-file tests.
   The password is `office-demo`.
+- `make_style_fixtures.py` — generates paired Word and Excel documents whose
+  text/values are identical but whose fonts, colours, shading, and styles
+  differ. `test/style-check.ts` and the formatting-only webview checks use
+  these files to verify formatting-aware diffing.

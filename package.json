@@ -2,7 +2,7 @@
   "name": "office-viewer",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "publisher": "local-tools",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -183,7 +183,9 @@
     "package": "vsce package --no-dependencies --allow-missing-repository"
   },
   "dependencies": {
+    "@xmldom/xmldom": "^0.8.15",
     "diff": "^9.0.0",
+    "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
     "node-html-parser": "^9.0.22",
     "officecrypto-tool": "^0.0.19",
